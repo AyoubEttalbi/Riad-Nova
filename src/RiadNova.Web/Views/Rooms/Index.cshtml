@@ -1,0 +1,31 @@
+@model IReadOnlyList<RoomTypeDto>
+@{
+    ViewData["Title"] = "Rooms";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">Our rooms</h1>
+    <a class="btn btn-warning" asp-controller="Booking" asp-action="Create">Check availability</a>
+</div>
+
+<div class="row g-4">
+    @foreach (var type in Model)
+    {
+        var cover = type.Images.FirstOrDefault();
+        <div class="col-md-6 col-lg-3">
+            <div class="card room-card shadow-sm">
+                @if (cover is not null)
+                {
+                    <img src="@cover" class="card-img-top" alt="@type.Name" />
+                }
+                <div class="card-body d-flex flex-column">
+                    <h5>@type.Name</h5>
+                    <p class="text-muted small flex-grow-1">@type.Description</p>
+                    <p class="mb-1"><span class="price-tag">@type.BasePrice.ToString("0.00") MAD</span> / night</p>
+                    <p class="text-muted small">Up to @type.Capacity guest(s)</p>
+                    <a class="btn btn-outline-dark btn-sm" asp-action="Details" asp-route-id="@type.Id">View details</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

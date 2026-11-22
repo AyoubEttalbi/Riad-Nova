@@ -1,0 +1,106 @@
+@model BookingViewModel
+@{
+    ViewData["Title"] = "Book a room";
+}
+
+<h1 class="mb-4">Book your stay</h1>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Create" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="CheckIn" class="form-label"></label>
+                <input asp-for="CheckIn" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="CheckOut" class="form-label"></label>
+                <input asp-for="CheckOut" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}" />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-dark w-100">Check availability</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <input type="hidden" asp-for="CheckIn" />
+    <input type="hidden" asp-for="CheckOut" />
+
+    <h5>Available rooms from @Model.CheckIn.ToString("dd MMM yyyy") to @Model.CheckOut.ToString("dd MMM yyyy")</h5>
+
+    @if (Model.AvailableRooms.Count == 0)
+    {
+        <div class="alert alert-info mt-3">No rooms are available for these dates.</div>
+    }
+    else
+    {
+        <div class="table-responsive mt-3">
+            <table class="table align-middle bg-white">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Room</th>
+                        <th>Type</th>
+                        <th>Floor</th>
+                        <th>Capacity</th>
+                        <th>Price / night</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var room in Model.AvailableRooms)
+                    {
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="SelectedRoomIds" value="@room.Id" class="form-check-input room-checkbox"
+                                       data-price="@room.BasePrice"
+                                       @(Model.SelectedRoomIds.Contains(room.Id) ? "checked" : "") />
+                            </td>
+                            <td>@room.Number</td>
+                            <td>@room.RoomTypeName</td>
+                            <td>@room.Floor</td>
+                            <td>@room.Capacity</td>
+                            <td class="price-tag">@room.BasePrice.ToString("0.00") MAD</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-3 p-3 bg-light rounded border">
+            <div>
+                <span class="fs-5 fw-bold text-secondary">Nights: <span id="nightsCount" class="text-dark">@(Model.CheckOut.DayNumber - Model.CheckIn.DayNumber)</span></span>
+                <span class="fs-5 fw-bold ms-4 text-secondary">Estimated Total: <span id="estimatedTotal" class="text-warning">0.00</span> MAD</span>
+            </div>
+            <button type="submit" class="btn btn-warning btn-lg">Confirm reservation</button>
+        </div>
+    }
+</form>
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const checkIn = new Date("@Model.CheckIn.ToString("yyyy-MM-dd")");
+        const checkOut = new Date("@Model.CheckOut.ToString("yyyy-MM-dd")");
+        const diffTime = Math.abs(checkOut - checkIn);
+        const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        const checkboxes = document.querySelectorAll(".room-checkbox");
+        const totalSpan = document.getElementById("estimatedTotal");
+
+        function updateTotal() {
+            let total = 0;
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    total += parseFloat(cb.dataset.price) * nights;
+                }
+            });
+            if (totalSpan) {
+                totalSpan.textContent = total.toFixed(2);
+            }
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener("change", updateTotal));
+        updateTotal();
+    });
+</script>
+}
