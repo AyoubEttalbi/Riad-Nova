@@ -1,0 +1,57 @@
+@model IReadOnlyList<ReservationDto>
+@{
+    ViewData["Title"] = "My reservations";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">My reservations</h1>
+    <a class="btn btn-warning" asp-controller="Booking" asp-action="Create">New reservation</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">You have no reservations yet.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table bg-white align-middle">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Check-in</th>
+                    <th>Check-out</th>
+                    <th>Rooms</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reservation in Model)
+                {
+                    var color = reservation.Status switch
+                    {
+                        ReservationStatus.Confirmed => "success",
+                        ReservationStatus.Pending => "warning",
+                        ReservationStatus.Cancelled => "secondary",
+                        ReservationStatus.CheckedIn => "primary",
+                        _ => "dark"
+                    };
+                    <tr>
+                        <td>@reservation.Reference</td>
+                        <td>@reservation.CheckIn.ToString("dd/MM/yyyy")</td>
+                        <td>@reservation.CheckOut.ToString("dd/MM/yyyy")</td>
+                        <td>@string.Join(", ", reservation.Rooms.Select(room => room.RoomNumber))</td>
+                        <td>@reservation.TotalPrice.ToString("0.00") MAD</td>
+                        <td><span class="badge bg-@color badge-status">@reservation.Status</span></td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-dark" asp-action="Details" asp-route-id="@reservation.Id">Details</a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Pdf" asp-route-id="@reservation.Id">PDF</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

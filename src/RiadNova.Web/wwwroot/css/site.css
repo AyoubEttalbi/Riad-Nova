@@ -1,0 +1,65 @@
+html {
+  font-size: 14px;
+  position: relative;
+  min-height: 100%;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+body {
+  margin-bottom: 60px;
+  background-color: #fbf9f6;
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.brand span {
+  color: #e09f3e;
+}
+
+.hero {
+  background: linear-gradient(135deg, rgba(30, 30, 30, 0.85), rgba(30, 30, 30, 0.45)),
+    url("https://picsum.photos/seed/riadnova-hero/1600/700") center/cover no-repeat;
+  color: #fff;
+  border-radius: 1rem;
+  padding: 4rem 2rem;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 700;
+}
+
+.room-card {
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  height: 100%;
+}
+
+.room-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.12);
+}
+
+.room-card img {
+  height: 210px;
+  object-fit: cover;
+}
+
+.price-tag {
+  color: #b06f16;
+  font-weight: 700;
+}
+
+.badge-status {
+  text-transform: capitalize;
+}

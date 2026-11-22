@@ -1,0 +1,269 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using RiadNova.Application.Common;
+using RiadNova.Application.Common.Exceptions;
+using RiadNova.Application.DTOs;
+using RiadNova.Application.Interfaces;
+using RiadNova.Application.Mappings;
+using RiadNova.Domain.Entities;
+using RiadNova.Domain.Enums;
+
+namespace RiadNova.Application.Services;
+
+public class ReservationService(IAppDbContext db, IEmailService emailService, ILogger<ReservationService> logger)
+    : IReservationService
+{
+    private const int MaxNights = 30;
+    private static readonly SemaphoreSlim BookingLock = new(1, 1);
+
+    public async Task<PagedResult<ReservationDto>> SearchAsync(ReservationFilter filter, CancellationToken ct = default)
+    {
+        var page = filter.Page < 1 ? 1 : filter.Page;
+        var pageSize = filter.PageSize is < 1 or > 100 ? 10 : filter.PageSize;
+
+        var query = Query().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var search = filter.Search.Trim();
+            query = query.Where(reservation =>
+                reservation.Reference.Contains(search) ||
+                reservation.Customer.FirstName.Contains(search) ||
+                reservation.Customer.LastName.Contains(search) ||
+                reservation.Customer.Email.Contains(search));
+        }
+
+        if (filter.Status is not null)
+            query = query.Where(reservation => reservation.Status == filter.Status);
+
+        if (filter.From is not null)
+            query = query.Where(reservation => reservation.CheckIn >= filter.From);
+
+        if (filter.To is not null)
+            query = query.Where(reservation => reservation.CheckOut <= filter.To);
+
+        if (filter.CustomerId is not null)
+            query = query.Where(reservation => reservation.CustomerId == filter.CustomerId);
+
+        var total = await query.CountAsync(ct);
+        var reservations = await query
+            .OrderByDescending(reservation => reservation.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return PagedResult<ReservationDto>.Create(
+            reservations.Select(reservation => reservation.ToDto()).ToList(),
+            page,
+            pageSize,
+            total);
+    }
+
+    public async Task<ReservationDto> GetByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var reservation = await Query().FirstOrDefaultAsync(entity => entity.Id == id, ct)
+            ?? throw NotFoundException.For("Reservation", id);
+
+        return reservation.ToDto();
+    }
+
+    public async Task<ReservationDto> GetByReferenceAsync(string reference, CancellationToken ct = default)
+    {
+        var reservation = await Query().FirstOrDefaultAsync(entity => entity.Reference == reference, ct)
+            ?? throw NotFoundException.For("Reservation", reference);
+
+        return reservation.ToDto();
+    }
+
+    public async Task<IReadOnlyList<ReservationDto>> GetByCustomerAsync(Guid customerId, CancellationToken ct = default)
+    {
+        var reservations = await Query()
+            .Where(entity => entity.CustomerId == customerId)
+            .OrderByDescending(entity => entity.CreatedAt)
+            .ToListAsync(ct);
+
+        return reservations.Select(reservation => reservation.ToDto()).ToList();
+    }
+
+    public async Task<ReservationDto> CreateAsync(CreateReservationRequest request, CancellationToken ct = default)
+    {
+        if (request.CustomerId is null)
+            throw new BusinessRuleException("A reservation must have a customer.");
+
+        if (request.RoomIds is null || request.RoomIds.Count == 0)
+            throw new BusinessRuleException("A reservation must include at least one room.");
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (request.CheckIn < today)
+            throw new BusinessRuleException("Check-in date cannot be in the past.");
+        if (request.CheckOut <= request.CheckIn)
+            throw new BusinessRuleException("Check-out date must be after check-in date.");
+
+        var nights = request.CheckOut.DayNumber - request.CheckIn.DayNumber;
+        if (nights > MaxNights)
+            throw new BusinessRuleException($"A reservation cannot exceed {MaxNights} nights.");
+
+        var customerExists = await db.Customers.AnyAsync(customer => customer.Id == request.CustomerId, ct);
+        if (!customerExists)
+            throw NotFoundException.For("Customer", request.CustomerId);
+
+        var roomIds = request.RoomIds.Distinct().ToList();
+        var rooms = await db.Rooms
+            .Include(room => room.RoomType)
+            .Where(room => roomIds.Contains(room.Id))
+            .ToListAsync(ct);
+
+        if (rooms.Count != roomIds.Count)
+            throw new BusinessRuleException("One or more selected rooms do not exist.");
+
+        await BookingLock.WaitAsync(ct);
+        Reservation reservation;
+        try
+        {
+            var conflictingRooms = await db.ReservationRooms
+                .Where(link =>
+                    roomIds.Contains(link.RoomId) &&
+                    link.Reservation.Status != ReservationStatus.Cancelled &&
+                    link.Reservation.CheckIn < request.CheckOut &&
+                    link.Reservation.CheckOut > request.CheckIn)
+                .Select(link => link.Room.Number)
+                .Distinct()
+                .ToListAsync(ct);
+
+            if (conflictingRooms.Count > 0)
+                throw new BusinessRuleException($"Room(s) already booked for these dates: {string.Join(", ", conflictingRooms)}.");
+
+            reservation = new Reservation
+            {
+                Reference = await GenerateReferenceAsync(ct),
+                CustomerId = request.CustomerId.Value,
+                CheckIn = request.CheckIn,
+                CheckOut = request.CheckOut,
+                Status = ReservationStatus.Pending,
+                Notes = request.Notes,
+                TotalPrice = rooms.Sum(room => nights * room.RoomType.BasePrice),
+                Rooms = rooms
+                    .Select(room => new ReservationRoom
+                    {
+                        RoomId = room.Id,
+                        PricePerNight = room.RoomType.BasePrice
+                    })
+                    .ToList()
+            };
+
+            db.Reservations.Add(reservation);
+            await db.SaveChangesAsync(ct);
+        }
+        finally
+        {
+            BookingLock.Release();
+        }
+
+        var dto = await GetByIdAsync(reservation.Id, ct);
+        await TrySendConfirmationEmailAsync(dto, ct);
+        return dto;
+    }
+
+    public async Task<ReservationDto> UpdateStatusAsync(Guid id, ReservationStatus status, CancellationToken ct = default)
+    {
+        var reservation = await db.Reservations
+            .Include(entity => entity.Rooms)
+            .FirstOrDefaultAsync(entity => entity.Id == id, ct)
+            ?? throw NotFoundException.For("Reservation", id);
+
+        if (reservation.Status == ReservationStatus.Cancelled)
+            throw new BusinessRuleException("A cancelled reservation cannot change status.");
+        if (reservation.Status == ReservationStatus.CheckedOut && status != ReservationStatus.CheckedOut)
+            throw new BusinessRuleException("A checked-out reservation cannot change status.");
+
+        reservation.Status = status;
+
+        var roomIds = reservation.Rooms.Select(link => link.RoomId).ToList();
+        if (status is ReservationStatus.CheckedIn or ReservationStatus.CheckedOut)
+        {
+            var roomStatus = status == ReservationStatus.CheckedIn ? RoomStatus.Occupied : RoomStatus.Available;
+            var rooms = await db.Rooms.Where(room => roomIds.Contains(room.Id)).ToListAsync(ct);
+            foreach (var room in rooms)
+                room.Status = roomStatus;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await GetByIdAsync(id, ct);
+    }
+
+    public async Task CancelAsync(Guid id, CancellationToken ct = default)
+    {
+        var reservation = await db.Reservations
+            .Include(entity => entity.Rooms)
+            .Include(entity => entity.Payment)
+            .FirstOrDefaultAsync(entity => entity.Id == id, ct)
+            ?? throw NotFoundException.For("Reservation", id);
+
+        if (reservation.Status == ReservationStatus.Cancelled)
+            throw new BusinessRuleException("Reservation is already cancelled.");
+        if (reservation.Status == ReservationStatus.CheckedOut)
+            throw new BusinessRuleException("A checked-out reservation cannot be cancelled.");
+
+        reservation.Status = ReservationStatus.Cancelled;
+
+        var roomIds = reservation.Rooms.Select(link => link.RoomId).ToList();
+        var rooms = await db.Rooms.Where(room => roomIds.Contains(room.Id)).ToListAsync(ct);
+        foreach (var room in rooms)
+            room.Status = RoomStatus.Available;
+
+        if (reservation.Payment is { Status: PaymentStatus.Paid })
+            reservation.Payment.Status = PaymentStatus.Refunded;
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private IQueryable<Reservation> Query() => db.Reservations
+        .AsNoTracking()
+        .Include(reservation => reservation.Customer)
+        .Include(reservation => reservation.Rooms)
+            .ThenInclude(link => link.Room)
+        .Include(reservation => reservation.Payment);
+
+    private async Task<string> GenerateReferenceAsync(CancellationToken ct)
+    {
+        while (true)
+        {
+            var reference = $"RN-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
+            if (!await db.Reservations.AnyAsync(entity => entity.Reference == reference, ct))
+                return reference;
+        }
+    }
+
+    private async Task TrySendConfirmationEmailAsync(ReservationDto reservation, CancellationToken ct)
+    {
+        var email = await db.Customers
+            .Where(customer => customer.Id == reservation.CustomerId)
+            .Select(customer => customer.Email)
+            .FirstOrDefaultAsync(ct);
+
+        if (string.IsNullOrWhiteSpace(email))
+            return;
+
+        var body = $"""
+            <h2>Reservation confirmed</h2>
+            <p>Dear {reservation.CustomerName},</p>
+            <p>Your reservation <strong>{reservation.Reference}</strong> has been created.</p>
+            <ul>
+                <li>Check-in: {reservation.CheckIn:yyyy-MM-dd}</li>
+                <li>Check-out: {reservation.CheckOut:yyyy-MM-dd}</li>
+                <li>Rooms: {string.Join(", ", reservation.Rooms.Select(room => room.RoomNumber))}</li>
+                <li>Total: {reservation.TotalPrice:0.00} MAD</li>
+            </ul>
+            <p>Thank you for choosing Riad Nova.</p>
+            """;
+
+        try
+        {
+            await emailService.SendAsync(email, $"Riad Nova - Reservation {reservation.Reference}", body, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not send confirmation email for reservation {Reference}", reservation.Reference);
+        }
+    }
+}

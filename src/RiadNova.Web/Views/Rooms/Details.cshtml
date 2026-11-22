@@ -1,0 +1,32 @@
+@model RoomTypeDto
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<a asp-action="Index" class="text-decoration-none">&larr; Back to rooms</a>
+
+<div class="row mt-3 g-4">
+    <div class="col-lg-7">
+        @if (Model.Images.Count > 0)
+        {
+            <img src="@Model.Images[0]" class="img-fluid rounded mb-3" alt="@Model.Name" />
+        }
+        <div class="row g-2">
+            @foreach (var image in Model.Images.Skip(1))
+            {
+                <div class="col-4">
+                    <img src="@image" class="img-fluid rounded" alt="@Model.Name" />
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <h1>@Model.Name</h1>
+        <p class="text-muted">@Model.Description</p>
+        <ul class="list-unstyled">
+            <li><strong>Capacity:</strong> @Model.Capacity guest(s)</li>
+            <li><strong>Price:</strong> <span class="price-tag">@Model.BasePrice.ToString("0.00") MAD</span> / night</li>
+        </ul>
+        <a class="btn btn-warning btn-lg" asp-controller="Booking" asp-action="Create" asp-route-roomTypeId="@Model.Id">Book this room</a>
+    </div>
+</div>

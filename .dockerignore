@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/.vscode/
+.git/
+.github/
+.env
+logs/
+*.user
+*.suo
+tests/
+src/RiadNova.BackOffice.WPF/
+docs/
+*.md
+docker-compose.yml

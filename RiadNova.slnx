@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RiadNova.Application/RiadNova.Application.csproj" />
+    <Project Path="src/RiadNova.BackOffice.WPF/RiadNova.BackOffice.WPF.csproj" />
+    <Project Path="src/RiadNova.Domain/RiadNova.Domain.csproj" />
+    <Project Path="src/RiadNova.Infrastructure/RiadNova.Infrastructure.csproj" />
+    <Project Path="src/RiadNova.Web/RiadNova.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RiadNova.UnitTests/RiadNova.UnitTests.csproj" />
+  </Folder>
+</Solution>
