@@ -7,6 +7,7 @@ namespace RiadNova.Web.Api;
 
 [ApiController]
 [Route("api/room-types")]
+[Authorize(Policy = "StaffOnly")]
 public class RoomTypesApiController(IRoomTypeService roomTypeService) : ControllerBase
 {
     [HttpGet]

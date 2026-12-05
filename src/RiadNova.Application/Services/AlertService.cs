@@ -12,7 +12,6 @@ public class AlertService(IAppDbContext db) : IAlertService
         var alerts = new List<AlertDto>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        // 1. Check-ins expected today
         var checkInsToday = await db.Reservations.AsNoTracking()
             .Include(r => r.Customer)
             .Where(r => r.CheckIn == today && (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Pending))
@@ -29,7 +28,6 @@ public class AlertService(IAppDbContext db) : IAlertService
                 Reference: r.Reference));
         }
 
-        // 2. Check-outs expected today
         var checkOutsToday = await db.Reservations.AsNoTracking()
             .Include(r => r.Customer)
             .Where(r => r.CheckOut == today && r.Status == ReservationStatus.CheckedIn)
@@ -46,7 +44,6 @@ public class AlertService(IAppDbContext db) : IAlertService
                 Reference: r.Reference));
         }
 
-        // 3. Pending reservations older than 24 hours
         var pendingCutoff = DateTime.UtcNow.AddHours(-24);
         var pendingReservations = await db.Reservations.AsNoTracking()
             .Include(r => r.Customer)
@@ -64,7 +61,6 @@ public class AlertService(IAppDbContext db) : IAlertService
                 Reference: r.Reference));
         }
 
-        // 4. Rooms in Maintenance
         var maintenanceRooms = await db.Rooms.AsNoTracking()
             .Where(r => r.Status == RoomStatus.Maintenance)
             .ToListAsync(ct);
@@ -80,7 +76,6 @@ public class AlertService(IAppDbContext db) : IAlertService
                 Reference: room.Number));
         }
 
-        // 5. Unread system notifications
         var unreadNotifications = await db.Notifications.AsNoTracking()
             .Where(n => !n.IsRead)
             .OrderByDescending(n => n.CreatedAt)

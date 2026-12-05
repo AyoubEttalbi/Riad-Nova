@@ -56,8 +56,8 @@ public class PaymentService(IAppDbContext db) : IPaymentService
             .FirstOrDefaultAsync(entity => entity.Id == request.ReservationId, ct)
             ?? throw NotFoundException.For("Reservation", request.ReservationId);
 
-        if (reservation.Status == ReservationStatus.Cancelled)
-            throw new BusinessRuleException("Cannot pay for a cancelled reservation.");
+        if (reservation.Status is ReservationStatus.Cancelled or ReservationStatus.CheckedIn or ReservationStatus.CheckedOut)
+            throw new BusinessRuleException($"Cannot pay for a reservation in {reservation.Status} status.");
         if (reservation.Payment is { Status: PaymentStatus.Paid })
             throw new BusinessRuleException("This reservation is already paid.");
         if (request.Amount != reservation.TotalPrice)
@@ -79,7 +79,14 @@ public class PaymentService(IAppDbContext db) : IPaymentService
         if (reservation.Status == ReservationStatus.Pending)
             reservation.Status = ReservationStatus.Confirmed;
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw new BusinessRuleException("This reservation is already paid.");
+        }
 
         payment.Reservation = reservation;
         return payment.ToDto();

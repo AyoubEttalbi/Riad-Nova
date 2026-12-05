@@ -17,8 +17,4 @@ TestResults/
 *.db-shm
 *.db-wal
 tmp/
-AGENTS.md
-AGENT.md
-.AGENT.md
-agent.md
 

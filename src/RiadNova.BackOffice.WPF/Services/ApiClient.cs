@@ -1,9 +1,16 @@
+using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using RiadNova.Application.DTOs;
 
 namespace RiadNova.BackOffice.WPF.Services;
+
+public class ApiClientException(HttpStatusCode status, string message) : Exception(message)
+{
+    public HttpStatusCode Status { get; } = status;
+}
 
 public class ApiClient
 {
@@ -35,13 +42,17 @@ public class ApiClient
         return true;
     }
 
-    public Task<T?> GetAsync<T>(string url, CancellationToken ct = default)
-        => _httpClient.GetFromJsonAsync<T>(url, ct);
+    public async Task<T?> GetAsync<T>(string url, CancellationToken ct = default)
+    {
+        var response = await _httpClient.GetAsync(url, ct);
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<T>(ct);
+    }
 
     public async Task<T?> PostAsync<T>(string url, object body, CancellationToken ct = default)
     {
         var response = await _httpClient.PostAsJsonAsync(url, body, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
@@ -50,22 +61,48 @@ public class ApiClient
         var response = body is null
             ? await _httpClient.PostAsync(url, null, ct)
             : await _httpClient.PostAsJsonAsync(url, body, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(response);
     }
 
     public async Task<T?> PatchAsync<T>(string url, object body, CancellationToken ct = default)
     {
         var response = await _httpClient.PatchAsJsonAsync(url, body, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
     public async Task DeleteAsync(string url, CancellationToken ct = default)
     {
         var response = await _httpClient.DeleteAsync(url, ct);
-        response.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(response);
     }
 
     public async Task<byte[]> GetBytesAsync(string url, CancellationToken ct = default)
-        => await _httpClient.GetByteArrayAsync(url, ct);
+    {
+        var response = await _httpClient.GetAsync(url, ct);
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadAsByteArrayAsync(ct);
+    }
+
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode)
+            return;
+
+        var detail = response.StatusCode.ToString();
+        try
+        {
+            var text = await response.Content.ReadAsStringAsync();
+            using var document = JsonDocument.Parse(text);
+            if (document.RootElement.TryGetProperty("detail", out var problemDetail))
+                detail = problemDetail.GetString() ?? detail;
+            else if (document.RootElement.TryGetProperty("message", out var message))
+                detail = message.GetString() ?? detail;
+        }
+        catch (JsonException)
+        {
+        }
+
+        throw new ApiClientException(response.StatusCode, detail);
+    }
 }

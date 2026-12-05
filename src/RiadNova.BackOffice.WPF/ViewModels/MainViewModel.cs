@@ -19,13 +19,17 @@ public class MainViewModel : ObservableObject
     public MainViewModel(ApiClient api)
     {
         Api = api;
-        RefreshCommand = new AsyncRelayCommand(InitializeAsync);
-        CheckInCommand = new AsyncRelayCommand(CheckInAsync, () => SelectedReservation is { Status: ReservationStatus.Confirmed or ReservationStatus.Pending });
-        CheckOutCommand = new AsyncRelayCommand(CheckOutAsync, () => SelectedReservation is { Status: ReservationStatus.CheckedIn });
-        CancelReservationCommand = new AsyncRelayCommand(CancelReservationAsync, () => SelectedReservation is { Status: not ReservationStatus.Cancelled and not ReservationStatus.CheckedOut });
-        DownloadVoucherCommand = new AsyncRelayCommand(DownloadVoucherAsync, () => SelectedReservation is not null);
-        ExportReservationsCommand = new AsyncRelayCommand(ExportReservationsAsync);
-        ExportCustomersCommand = new AsyncRelayCommand(ExportCustomersAsync);
+        RefreshCommand = new AsyncRelayCommand(InitializeAsync, onError: ReportError);
+        CheckInCommand = new AsyncRelayCommand(CheckInAsync,
+            () => SelectedReservation is { Status: ReservationStatus.Confirmed }, ReportError);
+        CheckOutCommand = new AsyncRelayCommand(CheckOutAsync,
+            () => SelectedReservation is { Status: ReservationStatus.CheckedIn }, ReportError);
+        CancelReservationCommand = new AsyncRelayCommand(CancelReservationAsync,
+            () => SelectedReservation is { Status: ReservationStatus.Pending or ReservationStatus.Confirmed }, ReportError);
+        DownloadVoucherCommand = new AsyncRelayCommand(DownloadVoucherAsync,
+            () => SelectedReservation is not null, ReportError);
+        ExportReservationsCommand = new AsyncRelayCommand(ExportReservationsAsync, onError: ReportError);
+        ExportCustomersCommand = new AsyncRelayCommand(ExportCustomersAsync, onError: ReportError);
     }
 
     public ApiClient Api { get; }
@@ -94,6 +98,8 @@ public class MainViewModel : ObservableObject
     public AsyncRelayCommand DownloadVoucherCommand { get; }
     public AsyncRelayCommand ExportReservationsCommand { get; }
     public AsyncRelayCommand ExportCustomersCommand { get; }
+
+    private void ReportError(Exception ex) => StatusMessage = $"Error: {ex.Message}";
 
     public async Task InitializeAsync()
     {
