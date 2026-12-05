@@ -2,8 +2,28 @@
     ViewData["Title"] = "Access denied";
 }
 
-<div class="alert alert-warning mt-4">
-    <h1 class="h4">Access denied</h1>
-    <p>You do not have permission to view this page.</p>
-    <a class="btn btn-outline-dark" asp-controller="Home" asp-action="Index">Back to home</a>
+<div class="breadcrumb-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="breadcrumb-text">
+                    <h2>Access denied</h2>
+                    <div class="bt-option">
+                        <a asp-controller="Home" asp-action="Index">Home</a>
+                        <span>Access denied</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<section class="contact-section spad">
+    <div class="container">
+        <div class="contact-text">
+            <h2>You do not have permission</h2>
+            <p>This page belongs to another customer. Sign in with the account that made the reservation.</p>
+            <a asp-controller="Home" asp-action="Index" class="primary-btn">Back to home</a>
+        </div>
+    </div>
+</section>

@@ -24,13 +24,6 @@ body {
   color: #e09f3e;
 }
 
-.hero {
-  background: linear-gradient(135deg, rgba(30, 30, 30, 0.85), rgba(30, 30, 30, 0.45)),
-    url("https://picsum.photos/seed/riadnova-hero/1600/700") center/cover no-repeat;
-  color: #fff;
-  border-radius: 1rem;
-  padding: 4rem 2rem;
-}
 
 .hero h1 {
   font-size: clamp(2rem, 4vw, 3.25rem);

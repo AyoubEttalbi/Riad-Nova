@@ -16,51 +16,32 @@ The foundation is in place and builds/tests green:
 - Business services: room types, rooms, availability, customers, employees, reservations, payments, dashboard.
 - Double-booking prevention + room status transitions.
 - Identity (cookie for MVC, JWT for WPF), role policies, exception middleware, Serilog.
-- MVC front-office: register/login, room catalogue, availability search, booking, my reservations, cancel, PDF voucher with QR.
+- MVC front-office (Sona template): register/login, room catalogue, availability search, booking, my reservations, cancel, PDF voucher with QR.
 - REST API for WPF: auth, rooms, room types, reservations, customers, employees, payments, dashboard, exports/import, PDF/QR.
 - Excel/CSV export, customer import, email via Mailpit.
-- WPF: login + dashboard + reservations/rooms read-only views.
+- WPF: login, dashboard cards, reservations/rooms/customers/employees/alerts tabs with check-in/out, cancel, voucher and exports (CRUD forms still missing).
 - Docker Compose (web + SQL Server + Mailpit), Dockerfile, CI, unit tests, docs.
 
-## 2. Three-week schedule
+## 2. Final sprint (05-13 Dec) - 8 days
 
-### Week 1 - finish the foundation (22-27 Nov)
+**Feature freeze: 08/12.** After that, only bug fixes and deliverables.
 
-| Day | Owner | Task |
-| --- | --- | --- |
-| 22 | All | Review scaffold, run it locally, read ARCHITECTURE.md |
-| 23 | A | UML: use case + class diagrams; import into StarUML |
-| 23 | B | Verify MVC flow end to end; fix UI wording/branding |
-| 23 | C | Install .NET 10 SDK on Windows, run WPF against the API |
-| 24 | D | GitHub repo, branch protection, README screenshots, CI green |
-| 24 | All | Cahier des charges (needs, actors, functional + non-functional) |
-| 25 | A | DB diagram + data dictionary in the report |
-| 26 | C | WPF: employees CRUD screen |
-| 27 | B | MVC: room details polish + responsive check |
-| 27 | D | Docker full-stack smoke test; document run commands |
+| Day | Owner | Task | Output |
+| --- | --- | --- | --- |
+| 05 | All | Commit the Sona UI; capture screenshots (home, rooms, details, booking, reservations, PDF, WPF) | `screenshots/` |
+| 06 | A + B | UML in StarUML: use case, class, ER, sequence (booking, payment, login); cahier des charges outline | diagrams |
+| 07 | A | `sortBy/sortDir` on room/customer/employee/reservation filters + pager controls (with B) | code |
+| 07 | D | Report chapter 1 (cahier des charges) + chapter 2 (conception) with diagrams | report draft |
+| 08 | C | WPF CRUD: room types + images/rates, rooms, customers, employees; payment dialog; admin user creation | code |
+| 08 | B | Wire sorting into MVC/WPF lists; dashboard charts | code |
+| 09 | A | Fire-and-forget email queue; serializable transaction / row lock for booking | code |
+| 09 | D | Screenshots of new WPF screens; update requirement matrix | docs |
+| 10 | All | Bug bash: booking -> payment -> check-in -> PDF -> email demo; integration tests; fix blockers | green build/tests |
+| 11 | D | Report chapter 3 (mise en oeuvre: architecture, stack, screenshots, difficulties, tests) | report draft |
+| 12 | D + All | PowerPoint; README final pass; `git tag v1.0`; GitHub link in report; rehearse | PPT + tag |
+| 13 | All | Delivery: report, project, GitHub link, PPT | done |
 
-### Week 2 - CRUD and booking features (28 Nov - 5 Dec)
-
-| Owner | Scope |
-| --- | --- |
-| A | Customers + employees APIs hardening, validation tests, audit log service |
-| B | MVC: booking edge cases (payment page stub, cancellation rules), pagination/sorting in listings |
-| C | WPF CRUD: customers, room types + images, rooms, reservations (check-in/out/cancel), payments |
-| D | WPF dashboard charts (simple bars), alerts/notifications screen, import/export buttons wired |
-
-Checkpoint 2 Dec: all CRUD usable in WPF, booking demo end-to-end, API documented in Swagger.
-
-### Week 3 - integrations, quality, deliverables (6-13 Dec)
-
-| Day | Task |
-| --- | --- |
-| 6-7 | WPF: reservation creation form with availability calendar; PDF/QR print button; payment dialog |
-| 8 | Emails: confirmation, cancellation, payment receipt; template polish |
-| 9 | Import/export UI + error report; dashboard counters verified |
-| 10 | Unit tests for payments/cancellation; fix bugs from bug bash |
-| 11 | Report: conception chapter (UML, DB, screenshots), mise en oeuvre chapter |
-| 12 | PowerPoint, README final pass, tag v1.0, rehearse demo |
-| 13 | **Delivery**: report, project archive, GitHub link, PPT |
+If behind schedule, drop in this order: email queue + DB lock -> sorting UI -> WPF user provisioning -> WPF payment dialog. **Never drop the report, UML, PPT or the final demo rehearsal.**
 
 ## 3. Team split (4 students)
 

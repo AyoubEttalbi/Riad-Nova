@@ -3,58 +3,66 @@
     ViewData["Title"] = $"Reservation {Model.Reference}";
 }
 
-<a asp-action="Index" class="text-decoration-none">&larr; Back to my reservations</a>
-
-<div class="card shadow-sm mt-3">
-    <div class="card-body p-4">
-        <div class="d-flex justify-content-between align-items-start">
-            <div>
-                <h1 class="h3 mb-1">Reservation @Model.Reference</h1>
-                <p class="text-muted mb-0">Created on @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm") UTC</p>
-            </div>
-            <span class="badge bg-dark badge-status fs-6">@Model.Status</span>
-        </div>
-
-        <hr />
-
+<div class="breadcrumb-section">
+    <div class="container">
         <div class="row">
-            <div class="col-md-6">
-                <dl class="row">
-                    <dt class="col-sm-4">Customer</dt>
-                    <dd class="col-sm-8">@Model.CustomerName</dd>
-                    <dt class="col-sm-4">Check-in</dt>
-                    <dd class="col-sm-8">@Model.CheckIn.ToString("dd/MM/yyyy")</dd>
-                    <dt class="col-sm-4">Check-out</dt>
-                    <dd class="col-sm-8">@Model.CheckOut.ToString("dd/MM/yyyy")</dd>
-                    <dt class="col-sm-4">Nights</dt>
-                    <dd class="col-sm-8">@(Model.CheckOut.DayNumber - Model.CheckIn.DayNumber)</dd>
-                </dl>
+            <div class="col-lg-12">
+                <div class="breadcrumb-text">
+                    <h2>@Model.Reference</h2>
+                    <div class="bt-option">
+                        <a asp-controller="Home" asp-action="Index">Home</a>
+                        <a asp-action="Index">My reservations</a>
+                        <span>@Model.Reference</span>
+                    </div>
+                </div>
             </div>
-            <div class="col-md-6">
-                <dl class="row">
-                    <dt class="col-sm-4">Rooms</dt>
-                    <dd class="col-sm-8">@string.Join(", ", Model.Rooms.Select(room => room.RoomNumber))</dd>
-                    <dt class="col-sm-4">Total</dt>
-                    <dd class="col-sm-8 price-tag">@Model.TotalPrice.ToString("0.00") MAD</dd>
-                    <dt class="col-sm-4">Payment</dt>
-                    <dd class="col-sm-8">@(Model.Payment is null ? "Not paid" : $"{Model.Payment.Status} ({Model.Payment.Method})")</dd>
-                    @if (!string.IsNullOrWhiteSpace(Model.Notes))
-                    {
-                        <dt class="col-sm-4">Notes</dt>
-                        <dd class="col-sm-8">@Model.Notes</dd>
-                    }
-                </dl>
-            </div>
-        </div>
-
-        <div class="d-flex gap-2 mt-3">
-            <a class="btn btn-dark" asp-action="Pdf" asp-route-id="@Model.Id">Download PDF voucher</a>
-            @if (Model.Status is ReservationStatus.Pending or ReservationStatus.Confirmed)
-            {
-                <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
-                    <button type="submit" class="btn btn-outline-danger">Cancel reservation</button>
-                </form>
-            }
         </div>
     </div>
 </div>
+
+<section class="room-details-section spad">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="room-details-item">
+                    <img src="~/img/room/room-details.jpg" alt="Reservation @Model.Reference">
+                    <div class="rd-text">
+                        <div class="rd-title">
+                            <h3>Reservation @Model.Reference</h3>
+                            <div class="rdt-right"><span>@Model.Status</span></div>
+                        </div>
+                        <h2>@Model.TotalPrice.ToString("0") MAD<span>/Total</span></h2>
+                        <table>
+                            <tbody>
+                                <tr><td class="r-o">Customer:</td><td>@Model.CustomerName</td></tr>
+                                <tr><td class="r-o">Check-in:</td><td>@Model.CheckIn.ToString("dd/MM/yyyy")</td></tr>
+                                <tr><td class="r-o">Check-out:</td><td>@Model.CheckOut.ToString("dd/MM/yyyy")</td></tr>
+                                <tr><td class="r-o">Nights:</td><td>@(Model.CheckOut.DayNumber - Model.CheckIn.DayNumber)</td></tr>
+                                <tr><td class="r-o">Rooms:</td><td>@string.Join(", ", Model.Rooms.Select(room => room.RoomNumber))</td></tr>
+                                <tr><td class="r-o">Payment:</td><td>@(Model.Payment is null ? "Not paid" : $"{Model.Payment.Status} ({Model.Payment.Method})")</td></tr>
+                                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                                {
+                                    <tr><td class="r-o">Notes:</td><td>@Model.Notes</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="room-booking">
+                    <h3>Voucher</h3>
+                    <p>Your reservation voucher includes a QR code for the reception desk.</p>
+                    <a asp-action="Pdf" asp-route-id="@Model.Id" class="primary-btn">Download PDF</a>
+                    @if (Model.Status is ReservationStatus.Pending or ReservationStatus.Confirmed)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mt-3">
+                            <button type="submit" class="primary-btn">Cancel reservation</button>
+                        </form>
+                    }
+                    <a asp-action="Index" class="d-block mt-3">Back to my reservations</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

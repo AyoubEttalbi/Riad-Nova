@@ -147,6 +147,17 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
+        var placeholders = await db.RoomImages
+            .Where(image => image.Url.Contains("picsum.photos"))
+            .ToListAsync();
+        foreach (var image in placeholders)
+        {
+            var seed = image.Url.Split('/')[4].Replace("riadnova-", string.Empty);
+            image.Url = LocalImage(seed);
+        }
+        if (placeholders.Count > 0)
+            await db.SaveChangesAsync();
+
         logger.LogInformation("Database seeded successfully.");
     }
 
@@ -180,6 +191,19 @@ public static class DbSeeder
         return user;
     }
 
+    private static string LocalImage(string seed) => seed switch
+    {
+        "single-1" => "/img/room/room-1.jpg",
+        "single-2" => "/img/room/room-b1.jpg",
+        "double-1" => "/img/room/room-2.jpg",
+        "double-2" => "/img/room/room-b2.jpg",
+        "family-1" => "/img/room/room-3.jpg",
+        "family-2" => "/img/room/room-b3.jpg",
+        "suite-1" => "/img/room/room-4.jpg",
+        "suite-2" => "/img/room/room-b4.jpg",
+        _ => "/img/room/room-details.jpg"
+    };
+
     private static RoomType NewRoomType(
         string name,
         string description,
@@ -193,7 +217,7 @@ public static class DbSeeder
         Capacity = capacity,
         Images = imageSeeds.Select((seed, index) => new RoomImage
         {
-            Url = $"https://picsum.photos/seed/riadnova-{seed}/900/600",
+            Url = LocalImage(seed),
             IsCover = index == 0,
             SortOrder = index
         }).ToList()

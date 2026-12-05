@@ -1,32 +1,84 @@
 @model RoomTypeDto
 @{
     ViewData["Title"] = Model.Name;
+    var cover = Model.Images.FirstOrDefault() ?? "/img/room/room-details.jpg";
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
 }
 
-<a asp-action="Index" class="text-decoration-none">&larr; Back to rooms</a>
-
-<div class="row mt-3 g-4">
-    <div class="col-lg-7">
-        @if (Model.Images.Count > 0)
-        {
-            <img src="@Model.Images[0]" class="img-fluid rounded mb-3" alt="@Model.Name" />
-        }
-        <div class="row g-2">
-            @foreach (var image in Model.Images.Skip(1))
-            {
-                <div class="col-4">
-                    <img src="@image" class="img-fluid rounded" alt="@Model.Name" />
+<div class="breadcrumb-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="breadcrumb-text">
+                    <h2>@Model.Name</h2>
+                    <div class="bt-option">
+                        <a asp-controller="Home" asp-action="Index">Home</a>
+                        <span>@Model.Name</span>
+                    </div>
                 </div>
-            }
+            </div>
         </div>
     </div>
-    <div class="col-lg-5">
-        <h1>@Model.Name</h1>
-        <p class="text-muted">@Model.Description</p>
-        <ul class="list-unstyled">
-            <li><strong>Capacity:</strong> @Model.Capacity guest(s)</li>
-            <li><strong>Price:</strong> <span class="price-tag">@Model.BasePrice.ToString("0.00") MAD</span> / night</li>
-        </ul>
-        <a class="btn btn-warning btn-lg" asp-controller="Booking" asp-action="Create" asp-route-roomTypeId="@Model.Id">Book this room</a>
-    </div>
 </div>
+
+<section class="room-details-section spad">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="room-details-item">
+                    <img src="@cover" alt="@Model.Name">
+                    <div class="rd-text">
+                        <div class="rd-title">
+                            <h3>@Model.Name</h3>
+                            <div class="rdt-right">
+                                <a asp-controller="Booking" asp-action="Create" asp-route-roomTypeId="@Model.Id">Booking Now</a>
+                            </div>
+                        </div>
+                        <h2>@Model.BasePrice.ToString("0") MAD<span>/Pernight</span></h2>
+                        <table>
+                            <tbody>
+                                <tr><td class="r-o">Capacity:</td><td>@Model.Capacity guest(s)</td></tr>
+                                <tr><td class="r-o">Services:</td><td>Wifi, Television, Bathroom</td></tr>
+                                <tr><td class="r-o">Description:</td><td>@Model.Description</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="f-para">@Model.Description</p>
+                        @if (Model.Images.Count > 1)
+                        {
+                            <div class="row mt-4">
+                                @foreach (var image in Model.Images.Skip(1))
+                                {
+                                    <div class="col-sm-6 mb-3"><img src="@image" alt="@Model.Name" class="img-fluid"></div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="room-booking">
+                    <h3>Your Reservation</h3>
+                    <form asp-controller="Booking" asp-action="Create" method="get">
+                        <div class="check-date">
+                            <label for="date-in">Check In:</label>
+                            <input type="date" class="date-input" id="date-in" name="checkIn" value="@today.AddDays(1).ToString("yyyy-MM-dd")">
+                            <i class="icon_calendar"></i>
+                        </div>
+                        <div class="check-date">
+                            <label for="date-out">Check Out:</label>
+                            <input type="date" class="date-input" id="date-out" name="checkOut" value="@today.AddDays(3).ToString("yyyy-MM-dd")">
+                            <i class="icon_calendar"></i>
+                        </div>
+                        <div class="select-option">
+                            <label for="room">Room type:</label>
+                            <select id="room" name="roomTypeId">
+                                <option value="@Model.Id">@Model.Name</option>
+                            </select>
+                        </div>
+                        <button type="submit">Check Availability</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
