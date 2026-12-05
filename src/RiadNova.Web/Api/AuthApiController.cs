@@ -18,8 +18,16 @@ public class AuthApiController(
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
-        if (user is null || !await userManager.CheckPasswordAsync(user, request.Password))
+        if (user is null || await userManager.IsLockedOutAsync(user))
             return Unauthorized(new { message = "Invalid email or password." });
+
+        if (!await userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await userManager.AccessFailedAsync(user);
+            return Unauthorized(new { message = "Invalid email or password." });
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
 
         var roles = await userManager.GetRolesAsync(user);
         var token = jwtTokenService.CreateToken(user.Id, user.Email!, user.FullName, roles);

@@ -6,7 +6,8 @@
 .git/
 .github/
 .env
-logs/
+**/logs/
+**/*.log
 *.user
 *.suo
 tests/

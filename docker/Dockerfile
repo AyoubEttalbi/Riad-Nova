@@ -24,6 +24,8 @@ EXPOSE 8080
 
 COPY --from=build /app/publish .
 
+RUN mkdir -p /app/logs && chown app:app /app/logs
+
 USER app
 
 ENTRYPOINT ["dotnet", "RiadNova.Web.dll"]

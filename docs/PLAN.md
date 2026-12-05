@@ -2,7 +2,12 @@
 
 Deadline: **13/12/2026**. Team of 4. Started: 22/11/2026.
 
-## 1. Where we stand (22/11)
+## 1. Where we stand (22/11, reviewed 05/12)
+
+Reviewers were run on 05/12; the high-priority bugs they found (status transitions, payment
+guards, room status checks, email HTML encoding, API authorization, lockout, booking dates,
+WPF error handling, Docker log directory and DB port) are fixed. GitHub repo is created and
+pushed; the report, UML and PPT remain the critical path.
 
 The foundation is in place and builds/tests green:
 
@@ -108,7 +113,7 @@ Legend: **Done** = implemented and testable now; **Partial** = backend ready, UI
 | ASP.NET Core MVC front-office | Done | `RiadNova.Web` |
 | Authentification | Done | Identity cookies + JWT |
 | Recherche, filtrage, tri, pagination | Partial | Services support search/paging; add sort menu + UI paging |
-| Envoi d'email asynchrone | Done | `ReservationService` background email |
+| Envoi d'email asynchrone | Partial | `IEmailService.SendAsync` is awaited during booking (failures logged); fire-and-forget queue still TODO |
 | Fichiers logs | Done | Serilog file sink |
 | GitHub | Done (repo setup) | CI workflow, README, docs |
 

@@ -124,11 +124,78 @@ public class ReservationServiceTests
         var (customer, room) = Seed(db);
         var service = CreateService(db);
         var reservation = await service.CreateAsync(new CreateReservationRequest(customer.Id, CheckIn, CheckIn.AddDays(1), [room.Id]));
+        db.Payments.Add(new Payment
+        {
+            ReservationId = reservation.Id,
+            Amount = reservation.TotalPrice,
+            Method = PaymentMethod.Cash,
+            Status = PaymentStatus.Paid,
+            PaidAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
 
         await service.UpdateStatusAsync(reservation.Id, ReservationStatus.CheckedIn);
 
         var dbRoom = await db.Rooms.SingleAsync(entity => entity.Id == room.Id);
         Assert.Equal(RoomStatus.Occupied, dbRoom.Status);
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_CheckedIn_WhenUnpaid_Throws()
+    {
+        await using var db = CreateDb();
+        var (customer, room) = Seed(db);
+        var service = CreateService(db);
+        var reservation = await service.CreateAsync(new CreateReservationRequest(customer.Id, CheckIn, CheckIn.AddDays(1), [room.Id]));
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            service.UpdateStatusAsync(reservation.Id, ReservationStatus.CheckedIn));
+    }
+
+    [Fact]
+    public async Task CancelAsync_WhenCheckedIn_Throws()
+    {
+        await using var db = CreateDb();
+        var (customer, room) = Seed(db);
+        var service = CreateService(db);
+        var reservation = await service.CreateAsync(new CreateReservationRequest(customer.Id, CheckIn, CheckIn.AddDays(1), [room.Id]));
+        db.Payments.Add(new Payment
+        {
+            ReservationId = reservation.Id,
+            Amount = reservation.TotalPrice,
+            Method = PaymentMethod.Cash,
+            Status = PaymentStatus.Paid,
+            PaidAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await service.UpdateStatusAsync(reservation.Id, ReservationStatus.CheckedIn);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.CancelAsync(reservation.Id));
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_Cancelled_RefundsAndReleasesRooms()
+    {
+        await using var db = CreateDb();
+        var (customer, room) = Seed(db);
+        var service = CreateService(db);
+        var reservation = await service.CreateAsync(new CreateReservationRequest(customer.Id, CheckIn, CheckIn.AddDays(1), [room.Id]));
+        db.Payments.Add(new Payment
+        {
+            ReservationId = reservation.Id,
+            Amount = reservation.TotalPrice,
+            Method = PaymentMethod.CreditCard,
+            Status = PaymentStatus.Paid,
+            PaidAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        await service.UpdateStatusAsync(reservation.Id, ReservationStatus.Cancelled);
+
+        var payment = await db.Payments.SingleAsync();
+        Assert.Equal(PaymentStatus.Refunded, payment.Status);
+        var dbRoom = await db.Rooms.SingleAsync(entity => entity.Id == room.Id);
+        Assert.Equal(RoomStatus.Available, dbRoom.Status);
     }
 
     private static DateOnly CheckIn => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);

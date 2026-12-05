@@ -82,8 +82,8 @@
     document.addEventListener("DOMContentLoaded", function () {
         const checkIn = new Date("@Model.CheckIn.ToString("yyyy-MM-dd")");
         const checkOut = new Date("@Model.CheckOut.ToString("yyyy-MM-dd")");
-        const diffTime = Math.abs(checkOut - checkIn);
-        const nights = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        const utc = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+        const nights = Math.max(1, Math.round((utc(checkOut) - utc(checkIn)) / 86400000));
         const checkboxes = document.querySelectorAll(".room-checkbox");
         const totalSpan = document.getElementById("estimatedTotal");
 

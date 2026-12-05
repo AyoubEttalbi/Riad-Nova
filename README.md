@@ -112,7 +112,8 @@ dotnet ef database update -p src/RiadNova.Infrastructure -s src/RiadNova.Web
 | Area | Endpoints | Auth |
 | --- | --- | --- |
 | Auth | `POST /api/auth/login` | anonymous |
-| Rooms | `GET/POST/PUT/DELETE /api/rooms`, `GET /api/rooms/available` | staff / admin |
+| Rooms | `GET/POST/PUT/DELETE /api/rooms` | staff / admin |
+| Room availability | `GET /api/rooms/available` | anonymous |
 | Room types | `GET/POST/PUT/DELETE /api/room-types` | staff / admin |
 | Reservations | `GET/POST /api/reservations`, `PATCH /api/reservations/{id}/status`, `POST /api/reservations/{id}/cancel` | staff |
 | Customers | `GET/POST/PUT/DELETE /api/customers` | staff / admin |
@@ -120,7 +121,7 @@ dotnet ef database update -p src/RiadNova.Infrastructure -s src/RiadNova.Web
 | Payments | `GET/POST /api/payments` | staff |
 | Dashboard | `GET /api/dashboard` | staff |
 | Documents | `GET /api/documents/reservations/{id}/pdf`, `.../qr` | staff |
-| Exports | `GET /api/exports/reservations`, `/customers`, `POST /customers/import` | staff |
+| Exports | `GET /api/exports/reservations`, `GET /api/exports/customers`, `POST /api/exports/customers/import` | staff |
 
 Authentication for API calls: `Authorization: Bearer <token>`.
 
@@ -128,13 +129,14 @@ Authentication for API calls: `Authorization: Bearer <token>`.
 
 - A room cannot be double-booked: overlapping active reservations are rejected (`ReservationService.CreateAsync`).
 - Reservation total is computed server-side from nights x room-type price.
-- Cancelling a reservation releases its rooms and refunds a paid payment.
-- Checking in/out a reservation updates the physical room status.
+- Cancelling a reservation releases its rooms and refunds a paid payment; checked-in reservations cannot be cancelled.
+- Status transitions are validated: Pending -> Confirmed/CheckedIn, Confirmed -> CheckedIn, CheckedIn -> CheckedOut.
+- Check-in requires a paid reservation; check-in/out updates the physical room status.
 - Payments must match the reservation total; paying confirms a pending reservation.
 - Only the owning customer can view/cancel their reservation on the MVC front-office.
 
 ## Status
 
-Implemented: solution architecture, database + migration, seeding, Identity (cookie + JWT), room types/rooms/customers/employees/reservations/payments services, availability search, overlap prevention, MVC booking flow, PDF voucher with QR, Excel/CSV export, customer import, email notifications, Serilog, Docker, CI, unit tests, WPF login + read-only dashboard/reservations/rooms.
+Implemented: solution architecture, database + migration, seeding, Identity (cookie + JWT), all business services, overlap prevention, MVC booking flow, PDF voucher with QR, Excel/CSV export/import, email notifications, Serilog, Docker, CI, 15 unit tests, WPF dashboard/reservations/rooms/customers/employees/alerts with check-in/out, cancel, voucher and export commands.
 
-Remaining work is tracked in [docs/PLAN.md](docs/PLAN.md) (mainly WPF CRUD screens, alerts, dashboard charts, report, UML, PPT).
+Remaining: Identity user provisioning UI, room/room-type CRUD in WPF, WPF payment dialog, dashboard charts, sorting + UI paging, queued email, and the graded report/UML/PPT. See [docs/PLAN.md](docs/PLAN.md).

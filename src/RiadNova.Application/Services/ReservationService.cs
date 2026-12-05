@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using RiadNova.Application.Common;
@@ -116,6 +117,13 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         if (rooms.Count != roomIds.Count)
             throw new BusinessRuleException("One or more selected rooms do not exist.");
 
+        var unavailableRooms = rooms
+            .Where(room => room.Status is RoomStatus.Maintenance or RoomStatus.Cleaning)
+            .Select(room => room.Number)
+            .ToList();
+        if (unavailableRooms.Count > 0)
+            throw new BusinessRuleException($"Room(s) are not available for booking: {string.Join(", ", unavailableRooms)}.");
+
         await BookingLock.WaitAsync(ct);
         Reservation reservation;
         try
@@ -166,15 +174,19 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
 
     public async Task<ReservationDto> UpdateStatusAsync(Guid id, ReservationStatus status, CancellationToken ct = default)
     {
+        if (status == ReservationStatus.Cancelled)
+        {
+            await CancelAsync(id, ct);
+            return await GetByIdAsync(id, ct);
+        }
+
         var reservation = await db.Reservations
             .Include(entity => entity.Rooms)
+            .Include(entity => entity.Payment)
             .FirstOrDefaultAsync(entity => entity.Id == id, ct)
             ?? throw NotFoundException.For("Reservation", id);
 
-        if (reservation.Status == ReservationStatus.Cancelled)
-            throw new BusinessRuleException("A cancelled reservation cannot change status.");
-        if (reservation.Status == ReservationStatus.CheckedOut && status != ReservationStatus.CheckedOut)
-            throw new BusinessRuleException("A checked-out reservation cannot change status.");
+        ValidateTransition(reservation.Status, status, reservation.Payment?.Status == PaymentStatus.Paid);
 
         reservation.Status = status;
 
@@ -191,6 +203,23 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         return await GetByIdAsync(id, ct);
     }
 
+    private static void ValidateTransition(ReservationStatus current, ReservationStatus next, bool isPaid)
+    {
+        var allowed = current switch
+        {
+            ReservationStatus.Pending => next is ReservationStatus.Confirmed or ReservationStatus.CheckedIn,
+            ReservationStatus.Confirmed => next == ReservationStatus.CheckedIn,
+            ReservationStatus.CheckedIn => next == ReservationStatus.CheckedOut,
+            _ => false
+        };
+
+        if (!allowed)
+            throw new BusinessRuleException($"Cannot change reservation status from {current} to {next}.");
+
+        if (next == ReservationStatus.CheckedIn && !isPaid)
+            throw new BusinessRuleException("The reservation must be paid before check-in.");
+    }
+
     public async Task CancelAsync(Guid id, CancellationToken ct = default)
     {
         var reservation = await db.Reservations
@@ -203,6 +232,8 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
             throw new BusinessRuleException("Reservation is already cancelled.");
         if (reservation.Status == ReservationStatus.CheckedOut)
             throw new BusinessRuleException("A checked-out reservation cannot be cancelled.");
+        if (reservation.Status == ReservationStatus.CheckedIn)
+            throw new BusinessRuleException("A checked-in reservation cannot be cancelled; check it out first.");
 
         reservation.Status = ReservationStatus.Cancelled;
 
@@ -244,14 +275,18 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         if (string.IsNullOrWhiteSpace(email))
             return;
 
+        var encoder = HtmlEncoder.Default;
+        var customerName = encoder.Encode(reservation.CustomerName);
+        var reference = encoder.Encode(reservation.Reference);
+        var roomNumbers = string.Join(", ", reservation.Rooms.Select(room => encoder.Encode(room.RoomNumber)));
         var body = $"""
             <h2>Reservation confirmed</h2>
-            <p>Dear {reservation.CustomerName},</p>
-            <p>Your reservation <strong>{reservation.Reference}</strong> has been created.</p>
+            <p>Dear {customerName},</p>
+            <p>Your reservation <strong>{reference}</strong> has been created.</p>
             <ul>
                 <li>Check-in: {reservation.CheckIn:yyyy-MM-dd}</li>
                 <li>Check-out: {reservation.CheckOut:yyyy-MM-dd}</li>
-                <li>Rooms: {string.Join(", ", reservation.Rooms.Select(room => room.RoomNumber))}</li>
+                <li>Rooms: {roomNumbers}</li>
                 <li>Total: {reservation.TotalPrice:0.00} MAD</li>
             </ul>
             <p>Thank you for choosing Riad Nova.</p>

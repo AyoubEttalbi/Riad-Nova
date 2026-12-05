@@ -27,7 +27,7 @@ public class AccountController(
         if (!ModelState.IsValid)
             return View(model);
 
-        var result = await signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: false);
+        var result = await signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Invalid email or password.");
@@ -53,6 +53,12 @@ public class AccountController(
             return View(model);
 
         var email = model.Email.Trim().ToLowerInvariant();
+        if (await customerService.GetByEmailAsync(email) is not null)
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            return View(model);
+        }
+
         var user = new ApplicationUser
         {
             UserName = email,
@@ -71,17 +77,17 @@ public class AccountController(
 
         await userManager.AddToRoleAsync(user, UserRoles.Customer);
 
-        var existing = await customerService.GetByEmailAsync(email);
-        if (existing is null)
-            await customerService.CreateAsync(
-                new SaveCustomerRequest(model.FirstName, model.LastName, email, model.Phone),
-                user.Id);
-        else
-            await customerService.LinkIdentityUserAsync(existing.Id, user.Id);
+        await customerService.CreateAsync(
+            new SaveCustomerRequest(model.FirstName, model.LastName, email, model.Phone),
+            user.Id);
 
         await signInManager.SignInAsync(user, isPersistent: false);
         return RedirectToAction("Index", "Rooms");
     }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult AccessDenied() => View();
 
     [HttpPost]
     [Authorize]

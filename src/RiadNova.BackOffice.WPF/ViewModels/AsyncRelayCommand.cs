@@ -2,7 +2,7 @@ using System.Windows.Input;
 
 namespace RiadNova.BackOffice.WPF.ViewModels;
 
-public class AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute = null) : ICommand
+public class AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute = null, Action<Exception>? onError = null) : ICommand
 {
     private bool _isRunning;
 
@@ -20,6 +20,10 @@ public class AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute = null
         try
         {
             await execute();
+        }
+        catch (Exception ex)
+        {
+            onError?.Invoke(ex);
         }
         finally
         {
