@@ -1,57 +1,71 @@
 @model IReadOnlyList<ReservationDto>
 @{
     ViewData["Title"] = "My reservations";
+    var fallback = "/img/room/room-5.jpg";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="mb-0">My reservations</h1>
-    <a class="btn btn-warning" asp-controller="Booking" asp-action="Create">New reservation</a>
+<div class="breadcrumb-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="breadcrumb-text">
+                    <h2>My reservations</h2>
+                    <div class="bt-option">
+                        <a asp-controller="Home" asp-action="Index">Home</a>
+                        <span>My reservations</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info">You have no reservations yet.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table bg-white align-middle">
-            <thead>
-                <tr>
-                    <th>Reference</th>
-                    <th>Check-in</th>
-                    <th>Check-out</th>
-                    <th>Rooms</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var reservation in Model)
-                {
-                    var color = reservation.Status switch
-                    {
-                        ReservationStatus.Confirmed => "success",
-                        ReservationStatus.Pending => "warning",
-                        ReservationStatus.Cancelled => "secondary",
-                        ReservationStatus.CheckedIn => "primary",
-                        _ => "dark"
-                    };
-                    <tr>
-                        <td>@reservation.Reference</td>
-                        <td>@reservation.CheckIn.ToString("dd/MM/yyyy")</td>
-                        <td>@reservation.CheckOut.ToString("dd/MM/yyyy")</td>
-                        <td>@string.Join(", ", reservation.Rooms.Select(room => room.RoomNumber))</td>
-                        <td>@reservation.TotalPrice.ToString("0.00") MAD</td>
-                        <td><span class="badge bg-@color badge-status">@reservation.Status</span></td>
-                        <td class="text-end">
-                            <a class="btn btn-sm btn-outline-dark" asp-action="Details" asp-route-id="@reservation.Id">Details</a>
-                            <a class="btn btn-sm btn-outline-danger" asp-action="Pdf" asp-route-id="@reservation.Id">PDF</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<section class="rooms-section spad">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-lg-12">
+                <a asp-controller="Booking" asp-action="Create" class="primary-btn">New reservation</a>
+            </div>
+        </div>
+        @if (Model.Count == 0)
+        {
+            <div class="contact-text">
+                <h2>No reservations yet</h2>
+                <p>Choose your dates and book a room to see it here.</p>
+            </div>
+        }
+        <div class="row">
+            @foreach (var reservation in Model)
+            {
+                var roomImage = reservation.Rooms.Count == 0
+                    ? fallback
+                    : $"/img/room/room-{(reservation.Rooms.First().RoomNumber[0] - '0') % 6 + 1}.jpg";
+                <div class="col-lg-6 mb-5">
+                    <div class="room-item">
+                        <img src="@roomImage" alt="Reservation @reservation.Reference">
+                        <div class="ri-text">
+                            <h4>@reservation.Reference</h4>
+                            <h3>@reservation.TotalPrice.ToString("0") MAD<span>/Total</span></h3>
+                            <table>
+                                <tbody>
+                                    <tr><td class="r-o">Check-in:</td><td>@reservation.CheckIn.ToString("dd/MM/yyyy")</td></tr>
+                                    <tr><td class="r-o">Check-out:</td><td>@reservation.CheckOut.ToString("dd/MM/yyyy")</td></tr>
+                                    <tr><td class="r-o">Rooms:</td><td>@string.Join(", ", reservation.Rooms.Select(room => room.RoomNumber))</td></tr>
+                                    <tr><td class="r-o">Status:</td><td>@reservation.Status</td></tr>
+                                </tbody>
+                            </table>
+                            <a asp-action="Details" asp-route-id="@reservation.Id" class="primary-btn">Details</a>
+                            <a asp-action="Pdf" asp-route-id="@reservation.Id" class="primary-btn ml-2">PDF</a>
+                            @if (reservation.Status is ReservationStatus.Pending or ReservationStatus.Confirmed)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@reservation.Id" method="post" class="d-inline">
+                                    <button type="submit" class="primary-btn ml-2">Cancel</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     </div>
-}
+</section>

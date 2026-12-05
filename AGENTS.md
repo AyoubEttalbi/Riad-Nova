@@ -156,7 +156,7 @@ Key files:
   `HostAbortedException` is normal.
 - QRCoder: use `PngByteQRCode` (System.Drawing fails on Linux).
 - QuestPDF requires `QuestPDF.Settings.License = LicenseType.Community` (set in DI).
-- Seeded room images use picsum.photos placeholders; replace with real uploads later.
+- Front-office UI ported from Colorlib's **Sona** static template (`../sona-master`); assets are copied into `wwwroot/{css,js,img,fonts}`. The Colorlib copyright credit in `_Layout.cshtml` must stay (CC BY 3.0). Seeded room images now point to local `/img/room/*.jpg`; `DbSeeder` upgrades old picsum URLs on startup. jQuery UI datepicker was disabled in the copied `main.js` so native `type=date` inputs bind to `DateOnly`.
 - Email sends are awaited during booking but failures are logged and never block;
   route SMTP to Mailpit in dev.
 - Disk is tight: avoid `docker compose build` repeatedly; use `docker builder prune` if needed.

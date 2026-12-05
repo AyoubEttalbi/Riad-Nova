@@ -2,6 +2,8 @@
 
 Mini projet .NET (EMSI S7) : application de gestion des réservations d'un hôtel (Riad Nova).
 
+The customer website uses the **Sona** hotel template (Colorlib, CC BY 3.0) ported to Razor views; its assets live in `wwwroot/{css,js,img,fonts}` and the required copyright credit is kept in the layout.
+
 Two applications, one backend, one database:
 
 - **Back-office (WPF, Windows)** - administrators and receptionists.

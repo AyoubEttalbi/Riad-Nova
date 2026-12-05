@@ -1,106 +1,125 @@
 @model BookingViewModel
 @{
     ViewData["Title"] = "Book a room";
+    var roomTypeId = Context.Request.Query["roomTypeId"].ToString();
 }
 
-<h1 class="mb-4">Book your stay</h1>
-
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <form method="get" asp-action="Create" class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label asp-for="CheckIn" class="form-label"></label>
-                <input asp-for="CheckIn" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}" />
+<div class="breadcrumb-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="breadcrumb-text">
+                    <h2>Booking</h2>
+                    <div class="bt-option">
+                        <a asp-controller="Home" asp-action="Index">Home</a>
+                        <span>Booking</span>
+                    </div>
+                </div>
             </div>
-            <div class="col-md-4">
-                <label asp-for="CheckOut" class="form-label"></label>
-                <input asp-for="CheckOut" type="date" class="form-control" asp-format="{0:yyyy-MM-dd}" />
-            </div>
-            <div class="col-md-4">
-                <button type="submit" class="btn btn-dark w-100">Check availability</button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
-<form asp-action="Create" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
-    <input type="hidden" asp-for="CheckIn" />
-    <input type="hidden" asp-for="CheckOut" />
-
-    <h5>Available rooms from @Model.CheckIn.ToString("dd MMM yyyy") to @Model.CheckOut.ToString("dd MMM yyyy")</h5>
-
-    @if (Model.AvailableRooms.Count == 0)
-    {
-        <div class="alert alert-info mt-3">No rooms are available for these dates.</div>
-    }
-    else
-    {
-        <div class="table-responsive mt-3">
-            <table class="table align-middle bg-white">
-                <thead>
-                    <tr>
-                        <th></th>
-                        <th>Room</th>
-                        <th>Type</th>
-                        <th>Floor</th>
-                        <th>Capacity</th>
-                        <th>Price / night</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var room in Model.AvailableRooms)
-                    {
-                        <tr>
-                            <td>
-                                <input type="checkbox" name="SelectedRoomIds" value="@room.Id" class="form-check-input room-checkbox"
-                                       data-price="@room.BasePrice"
-                                       @(Model.SelectedRoomIds.Contains(room.Id) ? "checked" : "") />
-                            </td>
-                            <td>@room.Number</td>
-                            <td>@room.RoomTypeName</td>
-                            <td>@room.Floor</td>
-                            <td>@room.Capacity</td>
-                            <td class="price-tag">@room.BasePrice.ToString("0.00") MAD</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mt-3 p-3 bg-light rounded border">
-            <div>
-                <span class="fs-5 fw-bold text-secondary">Nights: <span id="nightsCount" class="text-dark">@(Model.CheckOut.DayNumber - Model.CheckIn.DayNumber)</span></span>
-                <span class="fs-5 fw-bold ms-4 text-secondary">Estimated Total: <span id="estimatedTotal" class="text-warning">0.00</span> MAD</span>
+<section class="contact-section spad">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="section-title">
+                    <span>Reservation</span>
+                    <h2>Book Your Room</h2>
+                </div>
             </div>
-            <button type="submit" class="btn btn-warning btn-lg">Confirm reservation</button>
         </div>
-    }
-</form>
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="contact-text">
+                    <h2>Choose your dates</h2>
+                    <p>Select check-in and check-out dates, then choose one or more available rooms. Confirmation and a PDF voucher are sent to your email.</p>
+                    <table>
+                        <tbody>
+                            <tr><td class="c-o">Check-in:</td><td>@Model.CheckIn.ToString("dd MMM yyyy")</td></tr>
+                            <tr><td class="c-o">Check-out:</td><td>@Model.CheckOut.ToString("dd MMM yyyy")</td></tr>
+                            <tr><td class="c-o">Rooms:</td><td>@Model.AvailableRooms.Count available</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-7 offset-lg-1">
+                <form asp-action="Create" method="get" class="contact-form mb-5">
+                    <div class="row">
+                        <div class="col-lg-6">
+                            <label asp-for="CheckIn" class="field-label">Check-in</label>
+                            <input asp-for="CheckIn" type="date" asp-format="{0:yyyy-MM-dd}">
+                        </div>
+                        <div class="col-lg-6">
+                            <label asp-for="CheckOut" class="field-label">Check-out</label>
+                            <input asp-for="CheckOut" type="date" asp-format="{0:yyyy-MM-dd}">
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(roomTypeId))
+                        {
+                            <input type="hidden" name="roomTypeId" value="@roomTypeId">
+                        }
+                        <div class="col-lg-12">
+                            <button type="submit">Check Availability</button>
+                        </div>
+                    </div>
+                </form>
+
+                <form asp-action="Create" method="post" class="contact-form">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <input type="hidden" asp-for="CheckIn">
+                    <input type="hidden" asp-for="CheckOut">
+
+                    @if (Model.AvailableRooms.Count == 0)
+                    {
+                        <p>No rooms are available for these dates. Try other dates.</p>
+                    }
+                    else
+                    {
+                        <h4 class="mb-3">Available rooms</h4>
+                        @foreach (var room in Model.AvailableRooms)
+                        {
+                            <div class="room-choice">
+                                <input type="checkbox" class="room-checkbox" id="room-@room.Id" name="SelectedRoomIds" value="@room.Id" data-price="@room.BasePrice">
+                                <label for="room-@room.Id">
+                                    Room @room.Number <span class="text-muted">&middot; @room.RoomTypeName &middot; @room.Capacity guest(s)</span>
+                                </label>
+                                <span class="room-price">@room.BasePrice.ToString("0") MAD / night</span>
+                            </div>
+                        }
+                        <div class="booking-summary">
+                            <span>Nights: <strong id="nightsCount">@(Model.CheckOut.DayNumber - Model.CheckIn.DayNumber)</strong></span>
+                            <span>Estimated total: <strong id="estimatedTotal">0.00</strong> MAD</span>
+                        </div>
+                        <button type="submit">Confirm reservation</button>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
 
 @section Scripts {
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const checkIn = new Date("@Model.CheckIn.ToString("yyyy-MM-dd")");
-        const checkOut = new Date("@Model.CheckOut.ToString("yyyy-MM-dd")");
-        const utc = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-        const nights = Math.max(1, Math.round((utc(checkOut) - utc(checkIn)) / 86400000));
-        const checkboxes = document.querySelectorAll(".room-checkbox");
-        const totalSpan = document.getElementById("estimatedTotal");
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const checkIn = new Date("@Model.CheckIn.ToString("yyyy-MM-dd")");
+            const checkOut = new Date("@Model.CheckOut.ToString("yyyy-MM-dd")");
+            const utc = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+            const nights = Math.max(1, Math.round((utc(checkOut) - utc(checkIn)) / 86400000));
+            const checkboxes = document.querySelectorAll(".room-checkbox");
+            const totalSpan = document.getElementById("estimatedTotal");
 
-        function updateTotal() {
-            let total = 0;
-            checkboxes.forEach(cb => {
-                if (cb.checked) {
-                    total += parseFloat(cb.dataset.price) * nights;
-                }
-            });
-            if (totalSpan) {
-                totalSpan.textContent = total.toFixed(2);
+            function updateTotal() {
+                let total = 0;
+                checkboxes.forEach(cb => {
+                    if (cb.checked) total += parseFloat(cb.dataset.price) * nights;
+                });
+                if (totalSpan) totalSpan.textContent = total.toFixed(2);
             }
-        }
 
-        checkboxes.forEach(cb => cb.addEventListener("change", updateTotal));
-        updateTotal();
-    });
-</script>
+            checkboxes.forEach(cb => cb.addEventListener("change", updateTotal));
+            updateTotal();
+        });
+    </script>
 }

@@ -1,37 +1,268 @@
 ﻿@model IReadOnlyList<RoomTypeDto>
 @{
     ViewData["Title"] = "Home";
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    var coverImages = new[] { "/img/room/room-b1.jpg", "/img/room/room-b2.jpg", "/img/room/room-b3.jpg", "/img/room/room-b4.jpg" };
 }
 
-<section class="hero mb-5">
-    <div class="container py-4">
-        <h1>Welcome to Riad Nova</h1>
-        <p class="lead mb-4">A modern riad in the heart of Marrakech. Book your stay in a few clicks.</p>
-        <a class="btn btn-warning btn-lg" asp-controller="Booking" asp-action="Create">Book now</a>
-        <a class="btn btn-outline-light btn-lg ms-2" asp-controller="Rooms" asp-action="Index">Discover rooms</a>
+<section class="hero-section">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="hero-text">
+                    <h1>Riad Nova Luxury Hotel</h1>
+                    <p>A traditional riad in the heart of Marrakech. Choose your room, check availability and confirm your stay in a few clicks.</p>
+                    <a href="#rooms" class="primary-btn">Discover Now</a>
+                </div>
+            </div>
+            <div class="col-xl-4 col-lg-5 offset-xl-2 offset-lg-1">
+                <div class="booking-form">
+                    <h3>Booking Your Hotel</h3>
+                    <form asp-controller="Booking" asp-action="Create" method="get">
+                        <div class="check-date">
+                            <label for="date-in">Check In:</label>
+                            <input type="date" class="date-input" id="date-in" name="checkIn" value="@today.AddDays(1).ToString("yyyy-MM-dd")">
+                            <i class="icon_calendar"></i>
+                        </div>
+                        <div class="check-date">
+                            <label for="date-out">Check Out:</label>
+                            <input type="date" class="date-input" id="date-out" name="checkOut" value="@today.AddDays(3).ToString("yyyy-MM-dd")">
+                            <i class="icon_calendar"></i>
+                        </div>
+                        <div class="select-option">
+                            <label for="guest">Guests:</label>
+                            <select id="guest" name="guests">
+                                <option value="2">2 Adults</option>
+                                <option value="3">3 Adults</option>
+                                <option value="4">4 Adults</option>
+                            </select>
+                        </div>
+                        <div class="select-option">
+                            <label for="room">Room:</label>
+                            <select id="room" name="roomTypeId">
+                                <option value="">All rooms</option>
+                                @foreach (var type in Model)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit">Check Availability</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="hero-slider owl-carousel">
+        <div class="hs-item set-bg" data-setbg="/img/hero/hero-1.jpg"></div>
+        <div class="hs-item set-bg" data-setbg="/img/hero/hero-2.jpg"></div>
+        <div class="hs-item set-bg" data-setbg="/img/hero/hero-3.jpg"></div>
     </div>
 </section>
 
-<h2 class="mb-4">Our rooms</h2>
-<div class="row g-4">
-    @foreach (var type in Model)
-    {
-        var cover = type.Images.FirstOrDefault();
-        <div class="col-md-6 col-lg-3">
-            <div class="card room-card shadow-sm">
-                @if (cover is not null)
-                {
-                    <img src="@cover" class="card-img-top" alt="@type.Name" />
-                }
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">@type.Name</h5>
-                    <p class="card-text text-muted small flex-grow-1">@type.Description</p>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="price-tag">@type.BasePrice.ToString("0.00") MAD / night</span>
-                        <a class="btn btn-sm btn-dark" asp-controller="Rooms" asp-action="Details" asp-route-id="@type.Id">Details</a>
+<section class="aboutus-section spad" id="about">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="about-text">
+                    <div class="section-title">
+                        <span>About Us</span>
+                        <h2>Riad Nova <br />Marrakech</h2>
+                    </div>
+                    <p class="f-para">Riad Nova is a small luxury hotel in the Medina of Marrakech, blending traditional Moroccan architecture with modern comfort.</p>
+                    <p class="s-para">Our team takes care of every detail: from the first online reservation to your check-out, with a personal welcome and a quiet courtyard.</p>
+                    <a asp-controller="Rooms" asp-action="Index" class="primary-btn about-btn">Read More</a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="about-pic">
+                    <div class="row">
+                        <div class="col-sm-6"><img src="~/img/about/about-1.jpg" alt="Riad Nova interior"></div>
+                        <div class="col-sm-6"><img src="~/img/about/about-2.jpg" alt="Riad Nova patio"></div>
                     </div>
                 </div>
             </div>
         </div>
-    }
-</div>
+    </div>
+</section>
+
+<section class="services-section spad">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="section-title">
+                    <span>What We Do</span>
+                    <h2>Discover Our Services</h2>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-4 col-sm-6">
+                <div class="service-item">
+                    <i class="flaticon-026-bed"></i>
+                    <h4>Rooms & Suites</h4>
+                    <p>Single, double, family and suite rooms with daily housekeeping.</p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-sm-6">
+                <div class="service-item">
+                    <i class="flaticon-033-dinner"></i>
+                    <h4>Moroccan Breakfast</h4>
+                    <p>Start your day with local pastries, mint tea and fresh fruit.</p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-sm-6">
+                <div class="service-item">
+                    <i class="flaticon-012-cocktail"></i>
+                    <h4>Rooftop Terrace</h4>
+                    <p>Relax with a view over the Medina after a day of exploring.</p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-sm-6">
+                <div class="service-item">
+                    <i class="flaticon-024-towel"></i>
+                    <h4>Laundry</h4>
+                    <p>Same-day laundry and ironing service on request.</p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-sm-6">
+                <div class="service-item">
+                    <i class="flaticon-044-clock-1"></i>
+                    <h4>24h Reception</h4>
+                    <p>Our reception team is available day and night.</p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-sm-6">
+                <div class="service-item">
+                    <i class="flaticon-036-parking"></i>
+                    <h4>Transfers</h4>
+                    <p>Airport and train station transfers can be arranged for you.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="hp-room-section" id="rooms">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="section-title">
+                    <span>Our Rooms</span>
+                    <h2>Choose Your Room</h2>
+                </div>
+            </div>
+        </div>
+        <div class="hp-room-items">
+            <div class="row">
+                @for (var index = 0; index < Model.Count; index++)
+                {
+                    var type = Model[index];
+                    var image = type.Images.FirstOrDefault() ?? coverImages[index % coverImages.Length];
+                    <div class="col-lg-3 col-md-6">
+                        <div class="hp-room-item set-bg" data-setbg="@image">
+                            <div class="hr-text">
+                                <h3>@type.Name</h3>
+                                <h2>@type.BasePrice.ToString("0") MAD<span>/Pernight</span></h2>
+                                <table>
+                                    <tbody>
+                                        <tr><td class="r-o">Capacity:</td><td>@type.Capacity guest(s)</td></tr>
+                                        <tr><td class="r-o">Services:</td><td>Wifi, TV, Bathroom</td></tr>
+                                        <tr><td class="r-o">Description:</td><td>@type.Description</td></tr>
+                                    </tbody>
+                                </table>
+                                <a asp-controller="Rooms" asp-action="Details" asp-route-id="@type.Id" class="primary-btn">More Details</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="testimonial-section spad">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="section-title">
+                    <span>Testimonials</span>
+                    <h2>What Our Guests Say</h2>
+                </div>
+            </div>
+        </div>
+        <div class="testimonial-slider owl-carousel">
+            <div class="testimonial-item">
+                <div class="ti-pic"><img src="~/img/testimonial-logo.png" alt="Guest"></div>
+                <div class="ti-text">
+                    <h4>A moment to remember</h4>
+                    <p>The courtyard is beautiful and the team made us feel at home. Booking was simple and our voucher was ready immediately.</p>
+                    <h6>Samira B.</h6>
+                </div>
+            </div>
+            <div class="testimonial-item">
+                <div class="ti-pic"><img src="~/img/testimonial-logo.png" alt="Guest"></div>
+                <div class="ti-text">
+                    <h4>Perfect location</h4>
+                    <p>Right in the Medina, quiet at night, and the breakfast on the terrace was excellent. We will come back.</p>
+                    <h6>Karim A.</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="blog-section spad">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="section-title">
+                    <span>Discover</span>
+                    <h2>Riad Nova Gallery</h2>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="blog-item set-bg" data-setbg="/img/blog/blog-1.jpg">
+                    <div class="bi-text">
+                        <span class="b-tag">Rooms</span>
+                        <h4><a asp-controller="Rooms" asp-action="Index">Our rooms</a></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="blog-item set-bg" data-setbg="/img/blog/blog-2.jpg">
+                    <div class="bi-text">
+                        <span class="b-tag">Family</span>
+                        <h4><a asp-controller="Rooms" asp-action="Index">Family stays</a></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="blog-item set-bg" data-setbg="/img/blog/blog-3.jpg">
+                    <div class="bi-text">
+                        <span class="b-tag">Suites</span>
+                        <h4><a asp-controller="Rooms" asp-action="Index">Our suites</a></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="blog-item small-size set-bg" data-setbg="/img/blog/blog-wide.jpg">
+                    <div class="bi-text">
+                        <span class="b-tag">Marrakech</span>
+                        <h4><a asp-controller="Booking" asp-action="Create">Book your stay</a></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="blog-item small-size set-bg" data-setbg="/img/blog/blog-10.jpg">
+                    <div class="bi-text">
+                        <span class="b-tag">Contact</span>
+                        <h4><a asp-controller="Account" asp-action="Register">Join us</a></h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

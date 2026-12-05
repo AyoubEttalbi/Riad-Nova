@@ -38,6 +38,8 @@ To create an admin for another teammate, either register through the website (cr
 Customer) or add the user with `UserManager` and assign the role in code/seeder. The API
 does not expose user creation on purpose.
 
+The web front-office uses the Sona HTML/CSS template from `../sona-master`. Its CSS/JS/images/fonts are already copied into `src/RiadNova.Web/wwwroot`; no extra npm/build step is needed. The Colorlib copyright notice in `Views/Shared/_Layout.cshtml` is required by the template license and must not be removed.
+
 ## 3. Configure the environment
 
 ```bash
