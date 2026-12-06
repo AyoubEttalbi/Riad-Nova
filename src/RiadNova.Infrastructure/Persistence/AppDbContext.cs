@@ -1,5 +1,7 @@
+using System.Data;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using RiadNova.Application.Interfaces;
 using RiadNova.Domain.Entities;
 using RiadNova.Infrastructure.Identity;
@@ -19,6 +21,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public async Task<IDbContextTransaction?> BeginBookingTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        if (Database.ProviderName?.Contains("InMemory", StringComparison.OrdinalIgnoreCase) == true)
+            return null;
+
+        return await Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

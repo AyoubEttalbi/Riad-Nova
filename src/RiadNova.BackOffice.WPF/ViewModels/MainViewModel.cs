@@ -12,9 +12,45 @@ public class MainViewModel : ObservableObject
     private DashboardStatsDto? _stats;
     private string _statusMessage = "Ready";
     private bool _isBusy;
+    private bool _suppressFormPopulation;
     private ReservationDto? _selectedReservation;
     private CustomerDto? _selectedCustomer;
     private EmployeeDto? _selectedEmployee;
+    private string _reservationSort = "created";
+    private string _roomSort = "number";
+    private bool _reservationDescending = true;
+    private bool _roomDescending = true;
+    private int _reservationPage = 1;
+    private int _roomPage = 1;
+    private int _reservationTotalPages = 1;
+    private int _roomTotalPages = 1;
+    private RoomDto? _selectedRoom;
+    private RoomTypeDto? _selectedRoomType;
+    private string _newCustomerFirstName = string.Empty;
+    private string _newCustomerLastName = string.Empty;
+    private string _newCustomerEmail = string.Empty;
+    private string _newCustomerPhone = string.Empty;
+    private string _newEmployeeFirstName = string.Empty;
+    private string _newEmployeeLastName = string.Empty;
+    private string _newEmployeeEmail = string.Empty;
+    private string _newEmployeePosition = string.Empty;
+    private DateTime? _newEmployeeHireDate = DateTime.Today;
+    private bool _newEmployeeIsActive = true;
+    private string _newRoomNumber = string.Empty;
+    private int _newRoomFloor;
+    private Guid _newRoomTypeId;
+    private RoomStatus _newRoomStatus = RoomStatus.Available;
+    private string _newRoomTypeName = string.Empty;
+    private string _newRoomTypeDescription = string.Empty;
+    private decimal _newRoomTypePrice;
+    private int _newRoomTypeCapacity = 1;
+    private string _newRoomTypeImageUrls = string.Empty;
+    private string _newUserEmail = string.Empty;
+    private string _newUserPassword = string.Empty;
+    private string _newUserFirstName = string.Empty;
+    private string _newUserLastName = string.Empty;
+    private string _newUserRole = UserRoles.Customer;
+    private string _newUserPhone = string.Empty;
 
     public MainViewModel(ApiClient api)
     {
@@ -30,6 +66,17 @@ public class MainViewModel : ObservableObject
             () => SelectedReservation is not null, ReportError);
         ExportReservationsCommand = new AsyncRelayCommand(ExportReservationsAsync, onError: ReportError);
         ExportCustomersCommand = new AsyncRelayCommand(ExportCustomersAsync, onError: ReportError);
+        ApplyReservationSortCommand = new AsyncRelayCommand(ApplyReservationSortAsync, onError: ReportError);
+        ApplyRoomSortCommand = new AsyncRelayCommand(ApplyRoomSortAsync, onError: ReportError);
+        NextReservationPageCommand = new AsyncRelayCommand(
+            () => GoToReservationPage(ReservationPage + 1), () => ReservationPage < ReservationTotalPages, ReportError);
+        PreviousReservationPageCommand = new AsyncRelayCommand(
+            () => GoToReservationPage(ReservationPage - 1), () => ReservationPage > 1, ReportError);
+        NextRoomPageCommand = new AsyncRelayCommand(
+            () => GoToRoomPage(RoomPage + 1), () => RoomPage < RoomTotalPages, ReportError);
+        PreviousRoomPageCommand = new AsyncRelayCommand(
+            () => GoToRoomPage(RoomPage - 1), () => RoomPage > 1, ReportError);
+        CrudCommand = new ParameterRelayCommand(CrudAsync, onError: ReportError);
     }
 
     public ApiClient Api { get; }
@@ -41,6 +88,168 @@ public class MainViewModel : ObservableObject
     public ObservableCollection<CustomerDto> Customers { get; } = [];
     public ObservableCollection<EmployeeDto> Employees { get; } = [];
     public ObservableCollection<AlertDto> Alerts { get; } = [];
+    public ObservableCollection<RoomTypeDto> RoomTypes { get; } = [];
+    public string[] RoleOptions => UserRoles.All;
+    public Array RoomStatusOptions => Enum.GetValues<RoomStatus>();
+    public bool IsAdmin => Api.Roles.Contains(UserRoles.Admin);
+    public Action? OpenPayment { get; set; }
+
+    public string[] ReservationSortOptions => ["created", "reference", "checkin", "checkout", "status", "total"];
+    public string[] RoomSortOptions => ["number", "floor", "status", "type", "price"];
+
+    public string ReservationSort
+    {
+        get => _reservationSort;
+        set => SetProperty(ref _reservationSort, value);
+    }
+
+    public string RoomSort
+    {
+        get => _roomSort;
+        set => SetProperty(ref _roomSort, value);
+    }
+
+    public bool ReservationSortDescending
+    {
+        get => _reservationDescending;
+        set => SetProperty(ref _reservationDescending, value);
+    }
+
+    public bool RoomSortDescending
+    {
+        get => _roomDescending;
+        set => SetProperty(ref _roomDescending, value);
+    }
+
+    public int ReservationPage
+    {
+        get => _reservationPage;
+        private set
+        {
+            if (SetProperty(ref _reservationPage, value))
+            {
+                OnPropertyChanged(nameof(ReservationPageInfo));
+                NextReservationPageCommand.RaiseCanExecuteChanged();
+                PreviousReservationPageCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public int RoomPage
+    {
+        get => _roomPage;
+        private set
+        {
+            if (SetProperty(ref _roomPage, value))
+            {
+                OnPropertyChanged(nameof(RoomPageInfo));
+                NextRoomPageCommand.RaiseCanExecuteChanged();
+                PreviousRoomPageCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public int ReservationTotalPages
+    {
+        get => _reservationTotalPages;
+        private set
+        {
+            if (SetProperty(ref _reservationTotalPages, value))
+            {
+                OnPropertyChanged(nameof(ReservationPageInfo));
+                NextReservationPageCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public int RoomTotalPages
+    {
+        get => _roomTotalPages;
+        private set
+        {
+            if (SetProperty(ref _roomTotalPages, value))
+            {
+                OnPropertyChanged(nameof(RoomPageInfo));
+                NextRoomPageCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public string ReservationPageInfo => $"Page {ReservationPage} / {ReservationTotalPages}";
+    public string RoomPageInfo => $"Page {RoomPage} / {RoomTotalPages}";
+
+    public double OccupancyRate => Stats is { TotalRooms: > 0 }
+        ? 100.0 * Stats.OccupiedRooms / Stats.TotalRooms
+        : 0;
+
+    public double AvailabilityRate => Stats is { TotalRooms: > 0 }
+        ? 100.0 * Stats.AvailableRooms / Stats.TotalRooms
+        : 0;
+
+    public double PendingRate => Stats is { TotalReservations: > 0 }
+        ? 100.0 * Stats.PendingReservations / Stats.TotalReservations
+        : 0;
+
+    public RoomDto? SelectedRoom
+    {
+        get => _selectedRoom;
+        set
+        {
+            if (SetProperty(ref _selectedRoom, value) && value is not null && !_suppressFormPopulation)
+            {
+                NewRoomNumber = value.Number;
+                NewRoomFloor = value.Floor;
+                NewRoomTypeId = value.RoomTypeId;
+                NewRoomStatus = value.Status;
+            }
+        }
+    }
+
+    public RoomTypeDto? SelectedRoomType
+    {
+        get => _selectedRoomType;
+        set
+        {
+            if (SetProperty(ref _selectedRoomType, value) && value is not null && !_suppressFormPopulation)
+            {
+                NewRoomTypeName = value.Name;
+                NewRoomTypeDescription = value.Description;
+                NewRoomTypePrice = value.BasePrice;
+                NewRoomTypeCapacity = value.Capacity;
+                NewRoomTypeImageUrls = string.Join(",", value.Images);
+            }
+        }
+    }
+
+    public string NewCustomerFirstName { get => _newCustomerFirstName; set => SetProperty(ref _newCustomerFirstName, value); }
+    public string NewCustomerLastName { get => _newCustomerLastName; set => SetProperty(ref _newCustomerLastName, value); }
+    public string NewCustomerEmail { get => _newCustomerEmail; set => SetProperty(ref _newCustomerEmail, value); }
+    public string NewCustomerPhone { get => _newCustomerPhone; set => SetProperty(ref _newCustomerPhone, value); }
+
+    public string NewEmployeeFirstName { get => _newEmployeeFirstName; set => SetProperty(ref _newEmployeeFirstName, value); }
+    public string NewEmployeeLastName { get => _newEmployeeLastName; set => SetProperty(ref _newEmployeeLastName, value); }
+    public string NewEmployeeEmail { get => _newEmployeeEmail; set => SetProperty(ref _newEmployeeEmail, value); }
+    public string NewEmployeePosition { get => _newEmployeePosition; set => SetProperty(ref _newEmployeePosition, value); }
+    public DateTime? NewEmployeeHireDate { get => _newEmployeeHireDate; set => SetProperty(ref _newEmployeeHireDate, value); }
+    public bool NewEmployeeIsActive { get => _newEmployeeIsActive; set => SetProperty(ref _newEmployeeIsActive, value); }
+
+    public string NewRoomNumber { get => _newRoomNumber; set => SetProperty(ref _newRoomNumber, value); }
+    public int NewRoomFloor { get => _newRoomFloor; set => SetProperty(ref _newRoomFloor, value); }
+    public Guid NewRoomTypeId { get => _newRoomTypeId; set => SetProperty(ref _newRoomTypeId, value); }
+    public RoomStatus NewRoomStatus { get => _newRoomStatus; set => SetProperty(ref _newRoomStatus, value); }
+
+    public string NewRoomTypeName { get => _newRoomTypeName; set => SetProperty(ref _newRoomTypeName, value); }
+    public string NewRoomTypeDescription { get => _newRoomTypeDescription; set => SetProperty(ref _newRoomTypeDescription, value); }
+    public decimal NewRoomTypePrice { get => _newRoomTypePrice; set => SetProperty(ref _newRoomTypePrice, value); }
+    public int NewRoomTypeCapacity { get => _newRoomTypeCapacity; set => SetProperty(ref _newRoomTypeCapacity, value); }
+    public string NewRoomTypeImageUrls { get => _newRoomTypeImageUrls; set => SetProperty(ref _newRoomTypeImageUrls, value); }
+
+    public string NewUserEmail { get => _newUserEmail; set => SetProperty(ref _newUserEmail, value); }
+    public string NewUserPassword { get => _newUserPassword; set => SetProperty(ref _newUserPassword, value); }
+    public string NewUserFirstName { get => _newUserFirstName; set => SetProperty(ref _newUserFirstName, value); }
+    public string NewUserLastName { get => _newUserLastName; set => SetProperty(ref _newUserLastName, value); }
+    public string NewUserRole { get => _newUserRole; set => SetProperty(ref _newUserRole, value); }
+    public string NewUserPhone { get => _newUserPhone; set => SetProperty(ref _newUserPhone, value); }
 
     public ReservationDto? SelectedReservation
     {
@@ -60,13 +269,33 @@ public class MainViewModel : ObservableObject
     public CustomerDto? SelectedCustomer
     {
         get => _selectedCustomer;
-        set => SetProperty(ref _selectedCustomer, value);
+        set
+        {
+            if (SetProperty(ref _selectedCustomer, value) && value is not null && !_suppressFormPopulation)
+            {
+                NewCustomerFirstName = value.FirstName;
+                NewCustomerLastName = value.LastName;
+                NewCustomerEmail = value.Email;
+                NewCustomerPhone = value.Phone;
+            }
+        }
     }
 
     public EmployeeDto? SelectedEmployee
     {
         get => _selectedEmployee;
-        set => SetProperty(ref _selectedEmployee, value);
+        set
+        {
+            if (SetProperty(ref _selectedEmployee, value) && value is not null && !_suppressFormPopulation)
+            {
+                NewEmployeeFirstName = value.FirstName;
+                NewEmployeeLastName = value.LastName;
+                NewEmployeeEmail = value.Email;
+                NewEmployeePosition = value.Position;
+                NewEmployeeHireDate = value.HireDate.ToDateTime(TimeOnly.MinValue);
+                NewEmployeeIsActive = value.IsActive;
+            }
+        }
     }
 
     public DashboardStatsDto? Stats
@@ -98,29 +327,92 @@ public class MainViewModel : ObservableObject
     public AsyncRelayCommand DownloadVoucherCommand { get; }
     public AsyncRelayCommand ExportReservationsCommand { get; }
     public AsyncRelayCommand ExportCustomersCommand { get; }
+    public AsyncRelayCommand ApplyReservationSortCommand { get; }
+    public AsyncRelayCommand ApplyRoomSortCommand { get; }
+    public AsyncRelayCommand NextReservationPageCommand { get; }
+    public AsyncRelayCommand PreviousReservationPageCommand { get; }
+    public AsyncRelayCommand NextRoomPageCommand { get; }
+    public AsyncRelayCommand PreviousRoomPageCommand { get; }
+    public ParameterRelayCommand CrudCommand { get; }
 
     private void ReportError(Exception ex) => StatusMessage = $"Error: {ex.Message}";
 
+    private async Task GoToReservationPage(int page)
+    {
+        if (page < 1 || page > ReservationTotalPages)
+            return;
+
+        ReservationPage = page;
+        await InitializeAsync();
+    }
+
+    private async Task GoToRoomPage(int page)
+    {
+        if (page < 1 || page > RoomTotalPages)
+            return;
+
+        RoomPage = page;
+        await InitializeAsync();
+    }
+
+    private async Task ApplyReservationSortAsync()
+    {
+        ReservationPage = 1;
+        await InitializeAsync();
+    }
+
+    private async Task ApplyRoomSortAsync()
+    {
+        RoomPage = 1;
+        await InitializeAsync();
+    }
+
     public async Task InitializeAsync()
     {
+        var selectedReservationId = SelectedReservation?.Id;
+        var selectedCustomerId = SelectedCustomer?.Id;
+        var selectedEmployeeId = SelectedEmployee?.Id;
+        var selectedRoomId = SelectedRoom?.Id;
+        var selectedRoomTypeId = SelectedRoomType?.Id;
+
+        if (ReservationPage > ReservationTotalPages)
+            ReservationPage = ReservationTotalPages;
+        if (RoomPage > RoomTotalPages)
+            RoomPage = RoomTotalPages;
+
         IsBusy = true;
         StatusMessage = "Loading data...";
 
         try
         {
             Stats = await Api.GetAsync<DashboardStatsDto>("api/dashboard");
+            OnPropertyChanged(nameof(OccupancyRate));
+            OnPropertyChanged(nameof(AvailabilityRate));
+            OnPropertyChanged(nameof(PendingRate));
 
-            var reservations = await Api.GetAsync<PagedResult<ReservationDto>>("api/reservations?page=1&pageSize=100");
+            var reservationSort = Uri.EscapeDataString(ReservationSort ?? "created");
+            var reservations = await Api.GetAsync<PagedResult<ReservationDto>>(
+                $"api/reservations?page={ReservationPage}&pageSize=20&sortBy={reservationSort}&sortDescending={ReservationSortDescending.ToString().ToLowerInvariant()}");
             Reservations.Clear();
             if (reservations is not null)
                 foreach (var reservation in reservations.Items)
                     Reservations.Add(reservation);
 
-            var rooms = await Api.GetAsync<PagedResult<RoomDto>>("api/rooms?page=1&pageSize=100");
+            var roomSort = Uri.EscapeDataString(RoomSort ?? "number");
+            var rooms = await Api.GetAsync<PagedResult<RoomDto>>(
+                $"api/rooms?page={RoomPage}&pageSize=20&sortBy={roomSort}&sortDescending={RoomSortDescending.ToString().ToLowerInvariant()}");
             Rooms.Clear();
             if (rooms is not null)
                 foreach (var room in rooms.Items)
                     Rooms.Add(room);
+
+            var roomTypes = await Api.GetAsync<List<RoomTypeDto>>("api/room-types");
+            RoomTypes.Clear();
+            if (roomTypes is not null)
+                foreach (var roomType in roomTypes)
+                    RoomTypes.Add(roomType);
+            if (NewRoomTypeId == Guid.Empty && RoomTypes.Count > 0)
+                NewRoomTypeId = RoomTypes[0].Id;
 
             var customers = await Api.GetAsync<PagedResult<CustomerDto>>("api/customers?page=1&pageSize=100");
             Customers.Clear();
@@ -128,17 +420,36 @@ public class MainViewModel : ObservableObject
                 foreach (var customer in customers.Items)
                     Customers.Add(customer);
 
-            var employees = await Api.GetAsync<PagedResult<EmployeeDto>>("api/employees?page=1&pageSize=100");
             Employees.Clear();
-            if (employees is not null)
-                foreach (var employee in employees.Items)
-                    Employees.Add(employee);
-
-            var alerts = await Api.GetAsync<List<AlertDto>>("api/alerts");
             Alerts.Clear();
-            if (alerts is not null)
-                foreach (var alert in alerts)
-                    Alerts.Add(alert);
+            if (IsAdmin)
+            {
+                var employees = await Api.GetAsync<PagedResult<EmployeeDto>>("api/employees?page=1&pageSize=100");
+                if (employees is not null)
+                    foreach (var employee in employees.Items)
+                        Employees.Add(employee);
+
+                var alerts = await Api.GetAsync<List<AlertDto>>("api/alerts");
+                if (alerts is not null)
+                    foreach (var alert in alerts)
+                        Alerts.Add(alert);
+            }
+
+            ReservationTotalPages = Math.Max(1, reservations?.TotalPages ?? 1);
+            RoomTotalPages = Math.Max(1, rooms?.TotalPages ?? 1);
+
+            _suppressFormPopulation = true;
+            SelectedReservation = selectedReservationId.HasValue
+                ? Reservations.FirstOrDefault(item => item.Id == selectedReservationId.Value) : null;
+            SelectedCustomer = selectedCustomerId.HasValue
+                ? Customers.FirstOrDefault(item => item.Id == selectedCustomerId.Value) : null;
+            SelectedEmployee = selectedEmployeeId.HasValue
+                ? Employees.FirstOrDefault(item => item.Id == selectedEmployeeId.Value) : null;
+            SelectedRoom = selectedRoomId.HasValue
+                ? Rooms.FirstOrDefault(item => item.Id == selectedRoomId.Value) : null;
+            SelectedRoomType = selectedRoomTypeId.HasValue
+                ? RoomTypes.FirstOrDefault(item => item.Id == selectedRoomTypeId.Value) : null;
+            _suppressFormPopulation = false;
 
             StatusMessage = $"Data refreshed: {Reservations.Count} reservations, {Rooms.Count} rooms, {Customers.Count} customers, {Alerts.Count} alerts.";
         }
@@ -150,6 +461,199 @@ public class MainViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private async Task CrudAsync(object? parameter)
+    {
+        var action = parameter?.ToString();
+        IsBusy = true;
+        try
+        {
+            switch (action)
+            {
+                case "customer-create":
+                    await Api.PostAsync<CustomerDto>("api/customers", new
+                    {
+                        FirstName = NewCustomerFirstName,
+                        LastName = NewCustomerLastName,
+                        Email = NewCustomerEmail,
+                        Phone = NewCustomerPhone
+                    });
+                    StatusMessage = "Customer created.";
+                    ClearCustomerForm();
+                    break;
+
+                case "customer-update" when SelectedCustomer is not null:
+                    await Api.PutAsync<CustomerDto>($"api/customers/{SelectedCustomer.Id}", new
+                    {
+                        FirstName = NewCustomerFirstName,
+                        LastName = NewCustomerLastName,
+                        Email = NewCustomerEmail,
+                        Phone = NewCustomerPhone
+                    });
+                    StatusMessage = "Customer updated.";
+                    break;
+
+                case "customer-delete" when SelectedCustomer is not null:
+                    await Api.DeleteAsync($"api/customers/{SelectedCustomer.Id}");
+                    StatusMessage = "Customer deleted.";
+                    SelectedCustomer = null;
+                    ClearCustomerForm();
+                    break;
+
+                case "employee-create":
+                    await Api.PostAsync<EmployeeDto>("api/employees", NewEmployeeBody());
+                    StatusMessage = "Employee created.";
+                    ClearEmployeeForm();
+                    break;
+
+                case "employee-update" when SelectedEmployee is not null:
+                    await Api.PutAsync<EmployeeDto>($"api/employees/{SelectedEmployee.Id}", NewEmployeeBody());
+                    StatusMessage = "Employee updated.";
+                    break;
+
+                case "employee-delete" when SelectedEmployee is not null:
+                    await Api.DeleteAsync($"api/employees/{SelectedEmployee.Id}");
+                    StatusMessage = "Employee deleted.";
+                    SelectedEmployee = null;
+                    ClearEmployeeForm();
+                    break;
+
+                case "room-create":
+                    await Api.PostAsync<RoomDto>("api/rooms", NewRoomBody());
+                    StatusMessage = "Room created.";
+                    NewRoomNumber = string.Empty;
+                    break;
+
+                case "room-update" when SelectedRoom is not null:
+                    await Api.PutAsync<RoomDto>($"api/rooms/{SelectedRoom.Id}", NewRoomBody());
+                    StatusMessage = "Room updated.";
+                    break;
+
+                case "room-delete" when SelectedRoom is not null:
+                    await Api.DeleteAsync($"api/rooms/{SelectedRoom.Id}");
+                    StatusMessage = "Room deleted.";
+                    SelectedRoom = null;
+                    break;
+
+                case "roomtype-create":
+                    await Api.PostAsync<RoomTypeDto>("api/room-types", NewRoomTypeBody());
+                    StatusMessage = "Room type created.";
+                    ClearRoomTypeForm();
+                    break;
+
+                case "roomtype-update" when SelectedRoomType is not null:
+                    await Api.PutAsync<RoomTypeDto>($"api/room-types/{SelectedRoomType.Id}", NewRoomTypeBody());
+                    StatusMessage = "Room type updated.";
+                    break;
+
+                case "roomtype-delete" when SelectedRoomType is not null:
+                    await Api.DeleteAsync($"api/room-types/{SelectedRoomType.Id}");
+                    StatusMessage = "Room type deleted.";
+                    SelectedRoomType = null;
+                    ClearRoomTypeForm();
+                    break;
+
+                case "user-create":
+                    await Api.PostNoResultAsync("api/users", new
+                    {
+                        Email = NewUserEmail,
+                        Password = NewUserPassword,
+                        FirstName = NewUserFirstName,
+                        LastName = NewUserLastName,
+                        Role = NewUserRole,
+                        Phone = NewUserPhone
+                    });
+                    StatusMessage = "User created.";
+                    NewUserEmail = string.Empty;
+                    NewUserPassword = string.Empty;
+                    NewUserFirstName = string.Empty;
+                    NewUserLastName = string.Empty;
+                    NewUserPhone = string.Empty;
+                    break;
+
+                case "payment":
+                    OpenPayment?.Invoke();
+                    break;
+
+                default:
+                    StatusMessage = "Select a record first.";
+                    break;
+            }
+
+            if (action != "payment")
+                await InitializeAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Operation failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private object NewEmployeeBody() => new
+    {
+        FirstName = NewEmployeeFirstName,
+        LastName = NewEmployeeLastName,
+        Email = NewEmployeeEmail,
+        Position = NewEmployeePosition,
+        HireDate = DateOnly.FromDateTime(NewEmployeeHireDate ?? DateTime.Today),
+        IsActive = NewEmployeeIsActive
+    };
+
+    private object NewRoomBody() => new
+    {
+        Number = NewRoomNumber,
+        Floor = NewRoomFloor,
+        RoomTypeId = NewRoomTypeId,
+        Status = NewRoomStatus
+    };
+
+    private object NewRoomTypeBody()
+    {
+        var images = NewRoomTypeImageUrls
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select((url, index) => new { Url = url, IsCover = index == 0, SortOrder = index })
+            .ToList();
+
+        return new
+        {
+            Name = NewRoomTypeName,
+            Description = NewRoomTypeDescription,
+            BasePrice = NewRoomTypePrice,
+            Capacity = NewRoomTypeCapacity,
+            IsActive = true,
+            Images = images
+        };
+    }
+
+    private void ClearCustomerForm()
+    {
+        NewCustomerFirstName = string.Empty;
+        NewCustomerLastName = string.Empty;
+        NewCustomerEmail = string.Empty;
+        NewCustomerPhone = string.Empty;
+    }
+
+    private void ClearEmployeeForm()
+    {
+        NewEmployeeFirstName = string.Empty;
+        NewEmployeeLastName = string.Empty;
+        NewEmployeeEmail = string.Empty;
+        NewEmployeePosition = string.Empty;
+        NewEmployeeIsActive = true;
+    }
+
+    private void ClearRoomTypeForm()
+    {
+        NewRoomTypeName = string.Empty;
+        NewRoomTypeDescription = string.Empty;
+        NewRoomTypePrice = 0;
+        NewRoomTypeCapacity = 1;
+        NewRoomTypeImageUrls = string.Empty;
     }
 
     private async Task CheckInAsync()

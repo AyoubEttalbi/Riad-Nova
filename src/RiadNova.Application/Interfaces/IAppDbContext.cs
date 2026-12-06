@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using RiadNova.Domain.Entities;
 
 namespace RiadNova.Application.Interfaces;
@@ -17,4 +18,5 @@ public interface IAppDbContext
     DbSet<AuditLog> AuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<IDbContextTransaction?> BeginBookingTransactionAsync(CancellationToken cancellationToken = default);
 }

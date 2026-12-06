@@ -14,12 +14,12 @@ The foundation is in place and builds/tests green:
 - Clean Architecture solution (Domain, Application, Infrastructure, Web, WPF, Tests).
 - SQL Server model + `InitialCreate` migration + seeder (roles, users, room types, 12 rooms).
 - Business services: room types, rooms, availability, customers, employees, reservations, payments, dashboard.
-- Double-booking prevention + room status transitions.
+- Double-booking prevention via serializable DB transaction + room status transitions.
 - Identity (cookie for MVC, JWT for WPF), role policies, exception middleware, Serilog.
 - MVC front-office (Sona template): register/login, room catalogue, availability search, booking, my reservations, cancel, PDF voucher with QR.
 - REST API for WPF: auth, rooms, room types, reservations, customers, employees, payments, dashboard, exports/import, PDF/QR.
 - Excel/CSV export, customer import, email via Mailpit.
-- WPF: login, dashboard cards, reservations/rooms/customers/employees/alerts tabs with check-in/out, cancel, voucher and exports (CRUD forms still missing).
+- WPF: login, dashboard KPI cards + bars, reservations/rooms/room types/customers/employees/alerts/users tabs with check-in/out, cancel, PDF, export, payment dialog and CRUD forms.
 - Docker Compose (web + SQL Server + Mailpit), Dockerfile, CI, unit tests, docs.
 
 ## 2. Final sprint (05-13 Dec) - 8 days
@@ -62,18 +62,18 @@ Legend: **Done** = implemented and testable now; **Partial** = backend ready, UI
 
 | Requirement | Status | Where |
 | --- | --- | --- |
-| Gestion des employés/utilisateurs | Done | API `api/employees`, Identity users; WPF tab |
-| Gestion des clients | Done | API `api/customers`; WPF tab + Export |
-| Types de chambres, images, tarifs | Partial | Entity + API; WPF rooms tab |
+| Gestion des employés/utilisateurs | Done | API `api/employees` + `POST /api/users`; WPF CRUD + Users tab |
+| Gestion des clients | Done | API `api/customers`; WPF CRUD + Export |
+| Types de chambres, images, tarifs | Done | API + WPF Room Types tab (images via comma-separated URLs) |
 | Disponibilité des chambres | Done | `GET /api/rooms/available`, room status transitions |
 | Gestion et suivi des réservations | Done | API + WPF Check-in/out/cancel/voucher actions |
-| Gestion des paiements | Done | API + service rules + auto-refund on cancel |
+| Gestion des paiements | Done | API + service rules + WPF payment dialog |
 | Alertes | Done | `AlertService`, `/api/alerts`, WPF Alerts tab |
 | Import/export Excel, CSV | Done | `/api/exports/*`, WPF export buttons |
 | Génération QR Code | Done | `/api/documents/reservations/{id}/qr` |
 | PDF bon de réservation avec QR | Done | `/api/documents/reservations/{id}/pdf`, WPF voucher download |
 | Notification email | Done | MailKit; Mailpit in dev |
-| Tableaux de bord | Partial | `GET /api/dashboard` + WPF cards; charts Todo |
+| Tableaux de bord | Partial | WPF KPI cards + occupancy/availability/pending bars; full charts Todo |
 
 ### Front-office (Web, customers)
 
@@ -93,8 +93,8 @@ Legend: **Done** = implemented and testable now; **Partial** = backend ready, UI
 | WPF ou WinUI back-office | Done (skeleton) | `RiadNova.BackOffice.WPF` |
 | ASP.NET Core MVC front-office | Done | `RiadNova.Web` |
 | Authentification | Done | Identity cookies + JWT |
-| Recherche, filtrage, tri, pagination | Partial | Services support search/paging; add sort menu + UI paging |
-| Envoi d'email asynchrone | Partial | `IEmailService.SendAsync` is awaited during booking (failures logged); fire-and-forget queue still TODO |
+| Recherche, filtrage, tri, pagination | Done | `sortBy`/`sortDescending` on all list APIs; sort + paging controls in WPF and MVC room list |
+| Envoi d'email asynchrone | Done | `IEmailQueue` (Channel) + `EmailWorker` background service; booking only enqueues |
 | Fichiers logs | Done | Serilog file sink |
 | GitHub | Done (repo setup) | CI workflow, README, docs |
 

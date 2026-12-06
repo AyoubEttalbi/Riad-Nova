@@ -1,5 +1,7 @@
+using System.Threading.Channels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QuestPDF.Infrastructure;
@@ -49,6 +51,14 @@ public static class DependencyInjection
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAlertService, AlertService>();
+
+        services.AddSingleton(Channel.CreateUnbounded<QueuedEmail>(new UnboundedChannelOptions
+        {
+            SingleReader = true,
+            SingleWriter = false
+        }));
+        services.AddSingleton<IEmailQueue, EmailQueue>();
+        services.AddHostedService<EmailWorker>();
 
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IQrCodeService, QrCodeService>();

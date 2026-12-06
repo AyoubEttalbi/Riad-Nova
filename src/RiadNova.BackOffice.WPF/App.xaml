@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="Views/LoginWindow.xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="AccentBrush" Color="#E09F3E" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#DFA974" />
         <SolidColorBrush x:Key="DarkBrush" Color="#1E1E1E" />
     </Application.Resources>
 </Application>

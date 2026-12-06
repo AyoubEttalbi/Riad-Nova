@@ -114,6 +114,7 @@ dotnet ef database update -p src/RiadNova.Infrastructure -s src/RiadNova.Web
 | Area | Endpoints | Auth |
 | --- | --- | --- |
 | Auth | `POST /api/auth/login` | anonymous |
+| Users | `POST /api/users` | admin |
 | Rooms | `GET/POST/PUT/DELETE /api/rooms` | staff / admin |
 | Room availability | `GET /api/rooms/available` | anonymous |
 | Room types | `GET/POST/PUT/DELETE /api/room-types` | staff / admin |
@@ -135,10 +136,11 @@ Authentication for API calls: `Authorization: Bearer <token>`.
 - Status transitions are validated: Pending -> Confirmed/CheckedIn, Confirmed -> CheckedIn, CheckedIn -> CheckedOut.
 - Check-in requires a paid reservation; check-in/out updates the physical room status.
 - Payments must match the reservation total; paying confirms a pending reservation.
+- Confirmation emails are queued (`IEmailQueue`) and sent by a background worker; booking never waits for SMTP.
 - Only the owning customer can view/cancel their reservation on the MVC front-office.
 
 ## Status
 
-Implemented: solution architecture, database + migration, seeding, Identity (cookie + JWT), all business services, overlap prevention, MVC booking flow, PDF voucher with QR, Excel/CSV export/import, email notifications, Serilog, Docker, CI, 15 unit tests, WPF dashboard/reservations/rooms/customers/employees/alerts with check-in/out, cancel, voucher and export commands.
+Implemented: solution architecture, database + migration, seeding, Identity (cookie + JWT), all business services, overlap prevention, MVC booking flow, PDF voucher with QR, Excel/CSV export/import, email notifications, Serilog, Docker, CI, 22 unit tests, WPF dashboard/reservations/rooms/customers/employees/alerts with check-in/out, cancel, voucher and export commands.
 
-Remaining: Identity user provisioning UI, room/room-type CRUD in WPF, WPF payment dialog, dashboard charts, sorting + UI paging, queued email, and the graded report/UML/PPT. See [docs/PLAN.md](docs/PLAN.md).
+Remaining: full charting (line/donut) and the graded report/UML/PPT. See [docs/PLAN.md](docs/PLAN.md).

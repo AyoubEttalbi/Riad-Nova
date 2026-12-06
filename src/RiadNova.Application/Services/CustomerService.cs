@@ -28,9 +28,7 @@ public class CustomerService(IAppDbContext db) : ICustomerService
         }
 
         var total = await query.CountAsync(ct);
-        var customers = await query
-            .OrderBy(customer => customer.LastName)
-            .ThenBy(customer => customer.FirstName)
+        var customers = await ApplySort(query, filter.SortBy, filter.SortDescending)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(customer => new { Customer = customer, Count = customer.Reservations.Count })
@@ -47,6 +45,7 @@ public class CustomerService(IAppDbContext db) : ICustomerService
     {
         var customers = await db.Customers.AsNoTracking()
             .OrderBy(customer => customer.LastName)
+            .ThenBy(customer => customer.Id)
             .ToListAsync(ct);
 
         return customers.Select(customer => customer.ToDto()).ToList();
@@ -148,6 +147,22 @@ public class CustomerService(IAppDbContext db) : ICustomerService
 
         db.Customers.Remove(customer);
         await db.SaveChangesAsync(ct);
+    }
+
+    private static IQueryable<Customer> ApplySort(IQueryable<Customer> query, string? sortBy, bool descending)
+    {
+        var ordered = sortBy?.ToLowerInvariant() switch
+        {
+            "firstname" => descending ? query.OrderByDescending(customer => customer.FirstName) : query.OrderBy(customer => customer.FirstName),
+            "email" => descending ? query.OrderByDescending(customer => customer.Email) : query.OrderBy(customer => customer.Email),
+            "created" => descending ? query.OrderByDescending(customer => customer.CreatedAt) : query.OrderBy(customer => customer.CreatedAt),
+            _ => descending ? query.OrderByDescending(customer => customer.LastName) : query.OrderBy(customer => customer.LastName)
+        };
+
+        return ordered
+            .ThenBy(customer => customer.LastName)
+            .ThenBy(customer => customer.FirstName)
+            .ThenBy(customer => customer.Id);
     }
 
     private static void Validate(SaveCustomerRequest request)

@@ -11,4 +11,4 @@ public record CustomerDto(
 
 public record SaveCustomerRequest(string FirstName, string LastName, string Email, string Phone);
 
-public record CustomerFilter(string? Search = null, int Page = 1, int PageSize = 10);
+public record CustomerFilter(string? Search = null, int Page = 1, int PageSize = 10, string? SortBy = null, bool SortDescending = false);

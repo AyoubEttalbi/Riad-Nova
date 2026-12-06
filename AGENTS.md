@@ -62,7 +62,7 @@ before any public deployment.
 # build everything (WPF cross-compiled on Linux)
 dotnet build
 
-# unit tests (15 tests, EF Core InMemory)
+# unit tests (22 tests, EF Core InMemory)
 dotnet test
 
 # run web (MVC + API) - requires SQL Server below
@@ -157,8 +157,8 @@ Key files:
 - QRCoder: use `PngByteQRCode` (System.Drawing fails on Linux).
 - QuestPDF requires `QuestPDF.Settings.License = LicenseType.Community` (set in DI).
 - Front-office UI ported from Colorlib's **Sona** static template (`../sona-master`); assets are copied into `wwwroot/{css,js,img,fonts}`. The Colorlib copyright credit in `_Layout.cshtml` must stay (CC BY 3.0). Seeded room images now point to local `/img/room/*.jpg`; `DbSeeder` upgrades old picsum URLs on startup. jQuery UI datepicker was disabled in the copied `main.js` so native `type=date` inputs bind to `DateOnly`.
-- Email sends are awaited during booking but failures are logged and never block;
-  route SMTP to Mailpit in dev.
+- Email sends are queued through `IEmailQueue` (Channel) and delivered by the `EmailWorker`
+  background service; booking never waits for SMTP. Route SMTP to Mailpit in dev.
 - Disk is tight: avoid `docker compose build` repeatedly; use `docker builder prune` if needed.
 
 ## 11. Current status (22/11/2026)
@@ -166,7 +166,7 @@ Key files:
 Done and verified end-to-end: architecture, DB + migration + seed, Identity cookie/JWT,
 all Application services, double-booking prevention, MVC auth/booking/voucher PDF+QR,
 API for WPF, Excel/CSV export + customer import, email (Mailpit), Serilog, Docker image,
-CI workflow, 15 unit tests, docs, WPF login + dashboard/reservations/rooms/customers/employees/
+CI workflow, 22 unit tests, docs, WPF login + dashboard/reservations/rooms/customers/employees/
 alerts tabs with check-in/out/cancel/voucher/export commands.
 
 Post-review fixes (see section 14): status transition state machine, payment-before-check-in,
@@ -178,8 +178,8 @@ Smoke test evidence: login 200 + JWT, dashboard 200, 12 available rooms, reserva
 QR PNG, CSV/XLSX valid, confirmation email captured by Mailpit.
 
 Remaining (see `docs/PLAN.md`): user provisioning UI (Identity accounts), room type/room
-CRUD in WPF, payment dialog in WPF, dashboard charts, `sortBy/sortDir` + UI paging,
-fire-and-forget email queue, report + UML + PPT.
+CRUD in WPF, payment dialog, admin user creation, dashboard bars, report + UML + PPT.
+Sorting and async email are now done.
 
 ## 12. Verification checklist before claiming "done"
 
@@ -202,9 +202,8 @@ links arbitrary staff-created customers by email, MVC booking date validation, A
 page, WPF command error handling and problem+json parsing, Docker log directory/non-root,
 DB port bound to localhost, `.dockerignore` log patterns, and stale docs.
 
-Still open (by design/team work): no DB-level exclusion constraint for overlapping dates
-(in-process semaphore only), sorting (`tri`) not implemented, email awaited inline rather
-than queued, WPF user/room CRUD and payments UI, report/UML/PPT.
+Still open (by design/team work): no DB-level date-range exclusion constraint (a SQL
+serializable transaction guards booking instead), full line/donut charts, report/UML/PPT.
 
 ## 14. Git workflow (when repo is created)
 

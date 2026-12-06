@@ -28,8 +28,7 @@ public class EmployeeService(IAppDbContext db) : IEmployeeService
         }
 
         var total = await query.CountAsync(ct);
-        var employees = await query
-            .OrderBy(employee => employee.LastName)
+        var employees = await ApplySort(query, filter.SortBy, filter.SortDescending)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
@@ -41,6 +40,9 @@ public class EmployeeService(IAppDbContext db) : IEmployeeService
             total);
     }
 
+    public Task<bool> ExistsByEmailAsync(string email, CancellationToken ct = default)
+        => db.Employees.AnyAsync(employee => employee.Email == email, ct);
+
     public async Task<EmployeeDto> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         var employee = await db.Employees.AsNoTracking()
@@ -50,7 +52,10 @@ public class EmployeeService(IAppDbContext db) : IEmployeeService
         return employee.ToDto();
     }
 
-    public async Task<EmployeeDto> CreateAsync(SaveEmployeeRequest request, CancellationToken ct = default)
+    public Task<EmployeeDto> CreateAsync(SaveEmployeeRequest request, CancellationToken ct = default)
+        => CreateAsync(request, null, ct);
+
+    public async Task<EmployeeDto> CreateAsync(SaveEmployeeRequest request, string? identityUserId, CancellationToken ct = default)
     {
         Validate(request);
 
@@ -65,7 +70,8 @@ public class EmployeeService(IAppDbContext db) : IEmployeeService
             Email = email,
             Position = request.Position.Trim(),
             HireDate = request.HireDate,
-            IsActive = request.IsActive
+            IsActive = request.IsActive,
+            IdentityUserId = identityUserId
         };
 
         db.Employees.Add(employee);
@@ -102,6 +108,21 @@ public class EmployeeService(IAppDbContext db) : IEmployeeService
 
         db.Employees.Remove(employee);
         await db.SaveChangesAsync(ct);
+    }
+
+    private static IQueryable<Employee> ApplySort(IQueryable<Employee> query, string? sortBy, bool descending)
+    {
+        var ordered = sortBy?.ToLowerInvariant() switch
+        {
+            "firstname" => descending ? query.OrderByDescending(employee => employee.FirstName) : query.OrderBy(employee => employee.FirstName),
+            "position" => descending ? query.OrderByDescending(employee => employee.Position) : query.OrderBy(employee => employee.Position),
+            "hiredate" => descending ? query.OrderByDescending(employee => employee.HireDate) : query.OrderBy(employee => employee.HireDate),
+            "active" => descending ? query.OrderByDescending(employee => employee.IsActive) : query.OrderBy(employee => employee.IsActive),
+            "created" => descending ? query.OrderByDescending(employee => employee.CreatedAt) : query.OrderBy(employee => employee.CreatedAt),
+            _ => descending ? query.OrderByDescending(employee => employee.LastName) : query.OrderBy(employee => employee.LastName)
+        };
+
+        return ordered.ThenBy(employee => employee.LastName).ThenBy(employee => employee.Id);
     }
 
     private static void Validate(SaveEmployeeRequest request)

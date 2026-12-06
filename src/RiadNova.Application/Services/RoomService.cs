@@ -31,8 +31,7 @@ public class RoomService(IAppDbContext db) : IRoomService
             query = query.Where(room => room.Status == filter.Status);
 
         var total = await query.CountAsync(ct);
-        var rooms = await query
-            .OrderBy(room => room.Number)
+        var rooms = await ApplySort(query, filter.SortBy, filter.SortDescending)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
@@ -70,7 +69,7 @@ public class RoomService(IAppDbContext db) : IRoomService
         if (roomTypeId is not null)
             query = query.Where(room => room.RoomTypeId == roomTypeId);
 
-        var rooms = await query.OrderBy(room => room.Number).ToListAsync(ct);
+        var rooms = await query.OrderBy(room => room.Number).ThenBy(room => room.Id).ToListAsync(ct);
         return rooms.Select(room => room.ToDto()).ToList();
     }
 
@@ -131,6 +130,21 @@ public class RoomService(IAppDbContext db) : IRoomService
 
         db.Rooms.Remove(room);
         await db.SaveChangesAsync(ct);
+    }
+
+    private static IQueryable<Room> ApplySort(IQueryable<Room> query, string? sortBy, bool descending)
+    {
+        var ordered = sortBy?.ToLowerInvariant() switch
+        {
+            "floor" => descending ? query.OrderByDescending(room => room.Floor) : query.OrderBy(room => room.Floor),
+            "status" => descending ? query.OrderByDescending(room => room.Status) : query.OrderBy(room => room.Status),
+            "type" => descending ? query.OrderByDescending(room => room.RoomType.Name) : query.OrderBy(room => room.RoomType.Name),
+            "price" => descending ? query.OrderByDescending(room => room.RoomType.BasePrice) : query.OrderBy(room => room.RoomType.BasePrice),
+            "created" => descending ? query.OrderByDescending(room => room.CreatedAt) : query.OrderBy(room => room.CreatedAt),
+            _ => descending ? query.OrderByDescending(room => room.Number) : query.OrderBy(room => room.Number)
+        };
+
+        return ordered.ThenBy(room => room.Id);
     }
 
     private static void Validate(SaveRoomRequest request)

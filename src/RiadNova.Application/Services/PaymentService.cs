@@ -24,8 +24,7 @@ public class PaymentService(IAppDbContext db) : IPaymentService
             query = query.Where(payment => payment.Status == filter.Status);
 
         var total = await query.CountAsync(ct);
-        var payments = await query
-            .OrderByDescending(payment => payment.CreatedAt)
+        var payments = await ApplySort(query, filter.SortBy, filter.SortDescending)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
@@ -35,6 +34,20 @@ public class PaymentService(IAppDbContext db) : IPaymentService
             page,
             pageSize,
             total);
+    }
+
+    private static IQueryable<Payment> ApplySort(IQueryable<Payment> query, string? sortBy, bool descending)
+    {
+        var ordered = (string.IsNullOrWhiteSpace(sortBy) ? "created" : sortBy.ToLowerInvariant()) switch
+        {
+            "created" => descending ? query.OrderByDescending(payment => payment.CreatedAt) : query.OrderBy(payment => payment.CreatedAt),
+            "amount" => descending ? query.OrderByDescending(payment => payment.Amount) : query.OrderBy(payment => payment.Amount),
+            "method" => descending ? query.OrderByDescending(payment => payment.Method) : query.OrderBy(payment => payment.Method),
+            "status" => descending ? query.OrderByDescending(payment => payment.Status) : query.OrderBy(payment => payment.Status),
+            _ => descending ? query.OrderByDescending(payment => payment.CreatedAt) : query.OrderBy(payment => payment.CreatedAt)
+        };
+
+        return ordered.ThenBy(payment => payment.Id);
     }
 
     public async Task<PaymentDto?> GetByReservationAsync(Guid reservationId, CancellationToken ct = default)

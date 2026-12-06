@@ -75,11 +75,28 @@ public class ReservationServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_EmailFailure_DoesNotFailReservation()
+    public async Task CreateAsync_EnqueuesConfirmationEmailOnce()
     {
         await using var db = CreateDb();
         var (customer, room) = Seed(db);
-        var service = new ReservationService(db, new FailingEmailService(), NullLogger<ReservationService>.Instance);
+        var queue = new RecordingEmailQueue();
+        var service = new ReservationService(db, queue, NullLogger<ReservationService>.Instance);
+
+        var reservation = await service.CreateAsync(new CreateReservationRequest(
+            customer.Id, CheckIn, CheckIn.AddDays(1), [room.Id]));
+
+        Assert.Single(queue.Messages);
+        Assert.Equal(customer.Email, queue.Messages[0].To);
+        Assert.Contains(reservation.Reference, queue.Messages[0].Subject, StringComparison.Ordinal);
+        Assert.Contains(reservation.Reference, queue.Messages[0].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenQueueRejects_DoesNotFailReservation()
+    {
+        await using var db = CreateDb();
+        var (customer, room) = Seed(db);
+        var service = new ReservationService(db, new RejectingEmailQueue(), NullLogger<ReservationService>.Instance);
 
         var reservation = await service.CreateAsync(new CreateReservationRequest(customer.Id, CheckIn, CheckIn.AddDays(1), [room.Id]));
 
@@ -223,17 +240,21 @@ public class ReservationServiceTests
     }
 
     private static ReservationService CreateService(AppDbContext db)
-        => new(db, new NoOpEmailService(), NullLogger<ReservationService>.Instance);
+        => new(db, new RecordingEmailQueue(), NullLogger<ReservationService>.Instance);
 
-    private sealed class NoOpEmailService : IEmailService
+    private sealed class RecordingEmailQueue : IEmailQueue
     {
-        public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
-            => Task.CompletedTask;
+        public List<(string To, string Subject, string Body)> Messages { get; } = [];
+
+        public bool Enqueue(string to, string subject, string htmlBody)
+        {
+            Messages.Add((to, subject, htmlBody));
+            return true;
+        }
     }
 
-    private sealed class FailingEmailService : IEmailService
+    private sealed class RejectingEmailQueue : IEmailQueue
     {
-        public Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
-            => throw new InvalidOperationException("SMTP down");
+        public bool Enqueue(string to, string subject, string htmlBody) => false;
     }
 }
