@@ -15,4 +15,23 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         Loaded += async (_, _) => await _viewModel.InitializeAsync();
     }
+
+    private void PaymentButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new PaymentWindow(_viewModel.Api, _viewModel.Reservations, _viewModel.SelectedReservation)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        if (window.PaymentRegistered && _viewModel.RefreshCommand.CanExecute(null))
+            _viewModel.RefreshCommand.Execute(null);
+    }
+
+    private void CreateUser_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.NewUserPassword = NewUserPasswordBox.Password;
+        if (_viewModel.CrudCommand.CanExecute("user-create"))
+            _viewModel.CrudCommand.Execute("user-create");
+            NewUserPasswordBox.Clear();
+    }
 }

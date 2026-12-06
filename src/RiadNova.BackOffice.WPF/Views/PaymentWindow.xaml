@@ -1,0 +1,31 @@
+<Window x:Class="RiadNova.BackOffice.WPF.Views.PaymentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Register payment" Height="430" Width="520"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#F7F8FA">
+    <Border Margin="24" Background="White" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="10" Padding="24">
+        <StackPanel>
+            <TextBlock Text="Register payment" FontSize="22" FontWeight="SemiBold" Foreground="#19191A" />
+            <TextBlock Text="Confirm a payment for a reservation." FontSize="13" Foreground="#707079" Margin="0,4,0,20" />
+
+            <TextBlock Text="Reservation" FontSize="12" Foreground="#707079" Margin="0,0,0,6" />
+            <ComboBox x:Name="ReservationCombo" DisplayMemberPath="Reference" Height="34" Margin="0,0,0,14" SelectionChanged="ReservationCombo_SelectionChanged" />
+
+            <TextBlock Text="Amount (MAD)" FontSize="12" Foreground="#707079" Margin="0,0,0,6" />
+            <TextBox x:Name="AmountBox" Height="34" Margin="0,0,0,14" VerticalContentAlignment="Center" />
+
+            <TextBlock Text="Method" FontSize="12" Foreground="#707079" Margin="0,0,0,6" />
+            <ComboBox x:Name="MethodCombo" Height="34" Margin="0,0,0,18" />
+
+            <TextBlock x:Name="ResultText" Foreground="#707079" TextWrapping="Wrap" MinHeight="28" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="Cancel" Click="Cancel_Click" Padding="16,8" Margin="0,0,8,0"
+                        Background="White" BorderBrush="#E5E5E5" Foreground="#19191A" />
+                <Button Content="Register payment" Click="Pay_Click" Padding="16,8"
+                        Background="#DFA974" BorderThickness="0" Foreground="White" FontWeight="SemiBold" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

@@ -26,10 +26,17 @@
             <div class="col-lg-12">
                 <form asp-action="Index" method="get" class="contact-form mb-5">
                     <div class="row">
-                        <div class="col-lg-8">
+                        <div class="col-lg-5">
                             <input type="text" name="search" placeholder="Search by room type..." value="@ViewBag.Search">
                         </div>
                         <div class="col-lg-4">
+                            <select name="sort">
+                                <option value="name" selected="@(ViewBag.Sort == "name")">Sort by name</option>
+                                <option value="price" selected="@(ViewBag.Sort == "price")">Sort by price</option>
+                                <option value="capacity" selected="@(ViewBag.Sort == "capacity")">Sort by capacity</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3">
                             <button type="submit">Search</button>
                         </div>
                     </div>

@@ -28,7 +28,7 @@ public class ApiClient
 
     public async Task<bool> LoginAsync(string email, string password, CancellationToken ct = default)
     {
-        var response = await _httpClient.PostAsJsonAsync("api/auth/login", new LoginRequest(email, password), ct);
+        using var response = await _httpClient.PostAsJsonAsync("api/auth/login", new LoginRequest(email, password), ct);
         if (!response.IsSuccessStatusCode)
             return false;
 
@@ -44,21 +44,21 @@ public class ApiClient
 
     public async Task<T?> GetAsync<T>(string url, CancellationToken ct = default)
     {
-        var response = await _httpClient.GetAsync(url, ct);
+        using var response = await _httpClient.GetAsync(url, ct);
         await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
     public async Task<T?> PostAsync<T>(string url, object body, CancellationToken ct = default)
     {
-        var response = await _httpClient.PostAsJsonAsync(url, body, ct);
+        using var response = await _httpClient.PostAsJsonAsync(url, body, ct);
         await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
     public async Task PostNoResultAsync(string url, object? body = null, CancellationToken ct = default)
     {
-        var response = body is null
+        using var response = body is null
             ? await _httpClient.PostAsync(url, null, ct)
             : await _httpClient.PostAsJsonAsync(url, body, ct);
         await EnsureSuccessAsync(response);
@@ -66,20 +66,27 @@ public class ApiClient
 
     public async Task<T?> PatchAsync<T>(string url, object body, CancellationToken ct = default)
     {
-        var response = await _httpClient.PatchAsJsonAsync(url, body, ct);
+        using var response = await _httpClient.PatchAsJsonAsync(url, body, ct);
         await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
     public async Task DeleteAsync(string url, CancellationToken ct = default)
     {
-        var response = await _httpClient.DeleteAsync(url, ct);
+        using var response = await _httpClient.DeleteAsync(url, ct);
         await EnsureSuccessAsync(response);
+    }
+
+    public async Task<T?> PutAsync<T>(string url, object body, CancellationToken ct = default)
+    {
+        using var response = await _httpClient.PutAsJsonAsync(url, body, ct);
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
     public async Task<byte[]> GetBytesAsync(string url, CancellationToken ct = default)
     {
-        var response = await _httpClient.GetAsync(url, ct);
+        using var response = await _httpClient.GetAsync(url, ct);
         await EnsureSuccessAsync(response);
         return await response.Content.ReadAsByteArrayAsync(ct);
     }
@@ -94,10 +101,15 @@ public class ApiClient
         {
             var text = await response.Content.ReadAsStringAsync();
             using var document = JsonDocument.Parse(text);
-            if (document.RootElement.TryGetProperty("detail", out var problemDetail))
+            if (document.RootElement.TryGetProperty("detail", out var problemDetail)
+                && problemDetail.ValueKind == JsonValueKind.String)
                 detail = problemDetail.GetString() ?? detail;
-            else if (document.RootElement.TryGetProperty("message", out var message))
+            else if (document.RootElement.TryGetProperty("message", out var message)
+                && message.ValueKind == JsonValueKind.String)
                 detail = message.GetString() ?? detail;
+            else if (document.RootElement.TryGetProperty("errors", out var errors)
+                && errors.ValueKind == JsonValueKind.Array)
+                detail = string.Join("; ", errors.EnumerateArray().Select(item => item.GetString() ?? string.Empty));
         }
         catch (JsonException)
         {

@@ -198,9 +198,9 @@ existing.CheckIn < requested.CheckOut && existing.CheckOut > requested.CheckIn
 2. Runs one query for conflicting room numbers among the requested rooms, ignoring cancelled reservations.
 3. Sums `nights x RoomType.BasePrice` server-side.
 4. Inserts the reservation and its `ReservationRoom` rows.
-5. Sends a confirmation email asynchronously (failure is logged, never blocks the booking).
+5. Enqueues a confirmation email on `IEmailQueue`; `EmailWorker` delivers it in the background.
 
-For higher concurrency, wrap steps 2-4 in a serializable transaction or add an application lock. This is documented as the production hardening step; SQL Server has no native exclusion constraint for ranges.
+Steps 2-4 run in a SQL Server serializable transaction from `IAppDbContext.BeginBookingTransactionAsync` and roll back on conflict. The InMemory test provider skips transactions. SQL Server has no native exclusion constraint for date ranges.
 
 ## 6. Authentication and authorization
 
@@ -251,5 +251,5 @@ flowchart LR
 | InMemory provider for tests | Fast, no Docker in CI | Add integration tests with Testcontainers SQL Server |
 | Manual DTO mapping | Zero magic, easy to explain in defence | AutoMapper if the object graph grows |
 | Availability check at write time | Simple and correct for a single instance | Serializable transaction / row locks for concurrency |
-| Picsum sample images | Free placeholders for seeds | Replace with uploaded files + storage service |
+| Sona template images | Local assets copied from the Colorlib template | Add upload/storage service for real photos |
 | Mailpit in dev | No real SMTP credentials needed | Configure a real provider for deployment |

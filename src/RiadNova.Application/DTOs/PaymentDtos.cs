@@ -18,4 +18,5 @@ public record CreatePaymentRequest(
     PaymentMethod Method,
     string? TransactionReference = null);
 
-public record PaymentFilter(PaymentStatus? Status = null, int Page = 1, int PageSize = 10);
+public record PaymentFilter(PaymentStatus? Status = null, int Page = 1, int PageSize = 10,
+    string? SortBy = null, bool SortDescending = false);

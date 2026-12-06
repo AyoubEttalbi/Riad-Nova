@@ -11,11 +11,10 @@ using RiadNova.Domain.Enums;
 
 namespace RiadNova.Application.Services;
 
-public class ReservationService(IAppDbContext db, IEmailService emailService, ILogger<ReservationService> logger)
+public class ReservationService(IAppDbContext db, IEmailQueue emailQueue, ILogger<ReservationService> logger)
     : IReservationService
 {
     private const int MaxNights = 30;
-    private static readonly SemaphoreSlim BookingLock = new(1, 1);
 
     public async Task<PagedResult<ReservationDto>> SearchAsync(ReservationFilter filter, CancellationToken ct = default)
     {
@@ -47,8 +46,7 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
             query = query.Where(reservation => reservation.CustomerId == filter.CustomerId);
 
         var total = await query.CountAsync(ct);
-        var reservations = await query
-            .OrderByDescending(reservation => reservation.CreatedAt)
+        var reservations = await ApplySort(query, filter.SortBy, filter.SortDescending)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
@@ -81,6 +79,7 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         var reservations = await Query()
             .Where(entity => entity.CustomerId == customerId)
             .OrderByDescending(entity => entity.CreatedAt)
+            .ThenBy(entity => entity.Id)
             .ToListAsync(ct);
 
         return reservations.Select(reservation => reservation.ToDto()).ToList();
@@ -104,9 +103,8 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         if (nights > MaxNights)
             throw new BusinessRuleException($"A reservation cannot exceed {MaxNights} nights.");
 
-        var customerExists = await db.Customers.AnyAsync(customer => customer.Id == request.CustomerId, ct);
-        if (!customerExists)
-            throw NotFoundException.For("Customer", request.CustomerId);
+        var customer = await db.Customers.FirstOrDefaultAsync(entity => entity.Id == request.CustomerId, ct)
+            ?? throw NotFoundException.For("Customer", request.CustomerId);
 
         var roomIds = request.RoomIds.Distinct().ToList();
         var rooms = await db.Rooms
@@ -124,10 +122,19 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         if (unavailableRooms.Count > 0)
             throw new BusinessRuleException($"Room(s) are not available for booking: {string.Join(", ", unavailableRooms)}.");
 
-        await BookingLock.WaitAsync(ct);
+        var transaction = await db.BeginBookingTransactionAsync(ct);
         Reservation reservation;
         try
         {
+            var bookableRoomIds = await db.Rooms
+                .Where(room => roomIds.Contains(room.Id)
+                    && room.Status != RoomStatus.Maintenance
+                    && room.Status != RoomStatus.Cleaning)
+                .Select(room => room.Id)
+                .ToListAsync(ct);
+            if (bookableRoomIds.Count != roomIds.Count)
+                throw new BusinessRuleException("One or more selected rooms are not available for booking.");
+
             var conflictingRooms = await db.ReservationRooms
                 .Where(link =>
                     roomIds.Contains(link.RoomId) &&
@@ -145,6 +152,7 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
             {
                 Reference = await GenerateReferenceAsync(ct),
                 CustomerId = request.CustomerId.Value,
+                Customer = customer,
                 CheckIn = request.CheckIn,
                 CheckOut = request.CheckOut,
                 Status = ReservationStatus.Pending,
@@ -154,6 +162,7 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
                     .Select(room => new ReservationRoom
                     {
                         RoomId = room.Id,
+                        Room = room,
                         PricePerNight = room.RoomType.BasePrice
                     })
                     .ToList()
@@ -161,14 +170,41 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
 
             db.Reservations.Add(reservation);
             await db.SaveChangesAsync(ct);
+
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
+        }
+        catch
+        {
+            if (transaction is not null)
+            {
+                try
+                {
+                    await transaction.RollbackAsync(CancellationToken.None);
+                }
+                catch
+                {
+                }
+            }
+
+            throw;
         }
         finally
         {
-            BookingLock.Release();
+            if (transaction is not null)
+            {
+                try
+                {
+                    await transaction.DisposeAsync();
+                }
+                catch
+                {
+                }
+            }
         }
 
+        EnqueueConfirmationEmail(reservation.ToDto(), customer.Email);
         var dto = await GetByIdAsync(reservation.Id, ct);
-        await TrySendConfirmationEmailAsync(dto, ct);
         return dto;
     }
 
@@ -248,6 +284,22 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         await db.SaveChangesAsync(ct);
     }
 
+    private static IQueryable<Reservation> ApplySort(IQueryable<Reservation> query, string? sortBy, bool descending)
+    {
+        var ordered = (string.IsNullOrWhiteSpace(sortBy) ? "created" : sortBy.ToLowerInvariant()) switch
+        {
+            "created" => descending ? query.OrderByDescending(reservation => reservation.CreatedAt) : query.OrderBy(reservation => reservation.CreatedAt),
+            "reference" => descending ? query.OrderByDescending(reservation => reservation.Reference) : query.OrderBy(reservation => reservation.Reference),
+            "checkin" => descending ? query.OrderByDescending(reservation => reservation.CheckIn) : query.OrderBy(reservation => reservation.CheckIn),
+            "checkout" => descending ? query.OrderByDescending(reservation => reservation.CheckOut) : query.OrderBy(reservation => reservation.CheckOut),
+            "status" => descending ? query.OrderByDescending(reservation => reservation.Status) : query.OrderBy(reservation => reservation.Status),
+            "total" => descending ? query.OrderByDescending(reservation => reservation.TotalPrice) : query.OrderBy(reservation => reservation.TotalPrice),
+            _ => descending ? query.OrderByDescending(reservation => reservation.CreatedAt) : query.OrderBy(reservation => reservation.CreatedAt)
+        };
+
+        return ordered.ThenBy(reservation => reservation.Id);
+    }
+
     private IQueryable<Reservation> Query() => db.Reservations
         .AsNoTracking()
         .Include(reservation => reservation.Customer)
@@ -265,13 +317,8 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
         }
     }
 
-    private async Task TrySendConfirmationEmailAsync(ReservationDto reservation, CancellationToken ct)
+    private void EnqueueConfirmationEmail(ReservationDto reservation, string email)
     {
-        var email = await db.Customers
-            .Where(customer => customer.Id == reservation.CustomerId)
-            .Select(customer => customer.Email)
-            .FirstOrDefaultAsync(ct);
-
         if (string.IsNullOrWhiteSpace(email))
             return;
 
@@ -294,11 +341,12 @@ public class ReservationService(IAppDbContext db, IEmailService emailService, IL
 
         try
         {
-            await emailService.SendAsync(email, $"Riad Nova - Reservation {reservation.Reference}", body, ct);
+            if (!emailQueue.Enqueue(email, $"Riad Nova - Reservation {reservation.Reference}", body))
+                logger.LogWarning("Email queue rejected the confirmation for {Reference}", reservation.Reference);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Could not send confirmation email for reservation {Reference}", reservation.Reference);
+            logger.LogWarning(ex, "Could not enqueue confirmation email for reservation {Reference}", reservation.Reference);
         }
     }
 }

@@ -15,7 +15,7 @@
             <DockPanel Margin="20,0" VerticalAlignment="Center">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Riad" Foreground="White" FontSize="22" FontWeight="Bold" />
-                    <TextBlock Text="Nova" Foreground="#E09F3E" FontSize="22" FontWeight="Bold" />
+                    <TextBlock Text="Nova" Foreground="#DFA974" FontSize="22" FontWeight="Bold" />
                     <TextBlock Text="  Back-office" Foreground="#9A9A9A" FontSize="13" VerticalAlignment="Bottom" Margin="4,0,0,3" />
                 </StackPanel>
 
@@ -24,7 +24,7 @@
                         <TextBlock Text="{Binding UserName}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Right" />
                         <TextBlock Text="{Binding Role}" Foreground="#9A9A9A" FontSize="11" HorizontalAlignment="Right" />
                     </StackPanel>
-                    <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6" Background="#E09F3E"
+                    <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6" Background="#DFA974"
                             Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" Margin="0,0,8,0" />
                     <Button Content="Export Bookings" Command="{Binding ExportReservationsCommand}" Padding="12,6" Background="#333333"
                             Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" />
@@ -84,6 +84,15 @@
                             </Border>
                         </UniformGrid>
 
+                        <StackPanel Margin="6,0,6,16">
+                            <TextBlock Text="Occupancy" FontSize="12" Foreground="#707079" />
+                            <ProgressBar Height="8" Value="{Binding OccupancyRate}" Maximum="100" Foreground="#DFA974" Background="#EBEBEB" />
+                            <TextBlock Text="Availability" FontSize="12" Foreground="#707079" Margin="0,8,0,0" />
+                            <ProgressBar Height="8" Value="{Binding AvailabilityRate}" Maximum="100" Foreground="#16A34A" Background="#EBEBEB" />
+                            <TextBlock Text="Pending reservations" FontSize="12" Foreground="#707079" Margin="0,8,0,0" />
+                            <ProgressBar Height="8" Value="{Binding PendingRate}" Maximum="100" Foreground="#DC2626" Background="#EBEBEB" />
+                        </StackPanel>
+
                         <TextBlock Text="Latest reservations" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,8" />
                         <DataGrid ItemsSource="{Binding Stats.RecentReservations}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False" Height="220">
@@ -108,13 +117,21 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
                         <Button Content="Check-In" Command="{Binding CheckInCommand}" Margin="0,0,8,0" Padding="12,6" Background="#28a745" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
                         <Button Content="Check-Out" Command="{Binding CheckOutCommand}" Margin="0,0,8,0" Padding="12,6" Background="#17a2b8" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
                         <Button Content="Cancel Reservation" Command="{Binding CancelReservationCommand}" Margin="0,0,8,0" Padding="12,6" Background="#dc3545" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
                         <Button Content="Download Voucher PDF" Command="{Binding DownloadVoucherCommand}" Margin="0,0,8,0" Padding="12,6" Background="#6c757d" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
                         <Button Content="Export to Excel" Command="{Binding ExportReservationsCommand}" Padding="12,6" Background="#343a40" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                    </StackPanel>
+                        <Button Content="Register Payment" Click="PaymentButton_Click" Padding="12,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
+                        <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="14,0,4,0" />
+                        <ComboBox ItemsSource="{Binding ReservationSortOptions}" SelectedItem="{Binding ReservationSort, Mode=TwoWay}" Width="110" />
+                        <CheckBox Content="Desc" IsChecked="{Binding ReservationSortDescending, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0" />
+                        <Button Content="Apply" Command="{Binding ApplyReservationSortCommand}" Padding="10,6" />
+                        <TextBlock Text="{Binding ReservationPageInfo}" VerticalAlignment="Center" Margin="14,0,6,0" />
+                        <Button Content="&lt;" Command="{Binding PreviousReservationPageCommand}" Padding="8,4" />
+                        <Button Content="&gt;" Command="{Binding NextReservationPageCommand}" Padding="8,4" Margin="4,0,0,0" />
+                    </WrapPanel>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Reservations}" SelectedItem="{Binding SelectedReservation, Mode=TwoWay}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
@@ -134,17 +151,82 @@
 
             <!-- Rooms Tab -->
             <TabItem Header="Rooms">
-                <DataGrid ItemsSource="{Binding Rooms}" AutoGenerateColumns="False" IsReadOnly="True" Margin="12"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="100" />
-                        <DataGridTextColumn Header="Type" Binding="{Binding RoomTypeName}" Width="*" />
-                        <DataGridTextColumn Header="Floor" Binding="{Binding Floor}" Width="80" />
-                        <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="90" />
-                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" />
-                        <DataGridTextColumn Header="Price / night" Binding="{Binding BasePrice, StringFormat={}{0:0.00}}" Width="130" />
-                    </DataGrid.Columns>
-                </DataGrid>
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Number" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Text="{Binding NewRoomNumber, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,10,0" />
+                        <TextBlock Text="Floor" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Text="{Binding NewRoomFloor, UpdateSourceTrigger=PropertyChanged}" Width="50" Margin="0,0,10,0" />
+                        <TextBlock Text="Type" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <ComboBox ItemsSource="{Binding RoomTypes}" SelectedValue="{Binding NewRoomTypeId}"
+                                  SelectedValuePath="Id" DisplayMemberPath="Name" Width="130" Margin="0,0,10,0" />
+                        <TextBlock Text="Status" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <ComboBox ItemsSource="{Binding RoomStatusOptions}" SelectedItem="{Binding NewRoomStatus}" Width="120" Margin="0,0,10,0" />
+                        <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <ComboBox ItemsSource="{Binding RoomSortOptions}" SelectedItem="{Binding RoomSort, Mode=TwoWay}" Width="100" />
+                        <CheckBox Content="Desc" IsChecked="{Binding RoomSortDescending, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0" />
+                        <Button Content="Apply" Command="{Binding ApplyRoomSortCommand}" Padding="10,6" />
+                        <TextBlock Text="{Binding RoomPageInfo}" VerticalAlignment="Center" Margin="14,0,6,0" />
+                        <Button Content="&lt;" Command="{Binding PreviousRoomPageCommand}" Padding="8,4" />
+                        <Button Content="&gt;" Command="{Binding NextRoomPageCommand}" Padding="8,4" Margin="4,0,0,0" />
+                    </WrapPanel>
+
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Add room" Command="{Binding CrudCommand}" CommandParameter="room-create" Padding="12,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" />
+                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="room-update" Padding="12,6" Margin="0,0,8,0" />
+                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="room-delete" Padding="12,6" />
+                    </WrapPanel>
+
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="100" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding RoomTypeName}" Width="*" />
+                            <DataGridTextColumn Header="Floor" Binding="{Binding Floor}" Width="80" />
+                            <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="90" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" />
+                            <DataGridTextColumn Header="Price / night" Binding="{Binding BasePrice, StringFormat={}{0:0.00}}" Width="130" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- Room Types Tab -->
+            <TabItem Header="Room Types">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBox Text="{Binding NewRoomTypeName, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding NewRoomTypeDescription, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding NewRoomTypePrice, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding NewRoomTypeCapacity, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding NewRoomTypeImageUrls, UpdateSourceTrigger=PropertyChanged}" Width="240" ToolTip="Comma-separated image URLs" />
+                    </WrapPanel>
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Add type" Command="{Binding CrudCommand}" CommandParameter="roomtype-create" Padding="12,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" />
+                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="roomtype-update" Padding="12,6" Margin="0,0,8,0" />
+                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="roomtype-delete" Padding="12,6" />
+                    </WrapPanel>
+                    <DataGrid Grid.Row="2" ItemsSource="{Binding RoomTypes}" SelectedItem="{Binding SelectedRoomType, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="160" />
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" />
+                            <DataGridTextColumn Header="Price" Binding="{Binding BasePrice, StringFormat={}{0:0.00}}" Width="100" />
+                            <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="90" />
+                            <DataGridTextColumn Header="Images" Binding="{Binding Images.Count}" Width="80" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
             </TabItem>
 
             <!-- Customers Tab -->
@@ -155,9 +237,16 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="Export Customers (Excel)" Command="{Binding ExportCustomersCommand}" Padding="12,6" Background="#343a40" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                    </StackPanel>
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBox Text="{Binding NewCustomerFirstName, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewCustomerLastName, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewCustomerEmail, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,6,0" />
+                        <Button Content="Add" Command="{Binding CrudCommand}" CommandParameter="customer-create" Padding="10,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,6,0" />
+                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="customer-update" Padding="10,6" Margin="0,0,6,0" />
+                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="customer-delete" Padding="10,6" Margin="0,0,6,0" />
+                        <Button Content="Export (Excel)" Command="{Binding ExportCustomersCommand}" Padding="10,6" />
+                    </WrapPanel>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer, Mode=TwoWay}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
@@ -175,18 +264,79 @@
 
             <!-- Employees Tab -->
             <TabItem Header="Employees">
-                <DataGrid ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee, Mode=TwoWay}"
-                          AutoGenerateColumns="False" IsReadOnly="True" Margin="12" SelectionMode="Single"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="First Name" Binding="{Binding FirstName}" Width="160" />
-                        <DataGridTextColumn Header="Last Name" Binding="{Binding LastName}" Width="160" />
-                        <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*" />
-                        <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="180" />
-                        <DataGridTextColumn Header="Hire Date" Binding="{Binding HireDate}" Width="130" />
-                        <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="90" />
-                    </DataGrid.Columns>
-                </DataGrid>
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBox Text="{Binding NewEmployeeFirstName, UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewEmployeeLastName, UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewEmployeeEmail, UpdateSourceTrigger=PropertyChanged}" Width="160" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding NewEmployeePosition, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,6,0" />
+                        <DatePicker SelectedDate="{Binding NewEmployeeHireDate}" Width="130" Margin="0,0,6,0" />
+                        <CheckBox Content="Active" IsChecked="{Binding NewEmployeeIsActive}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <Button Content="Add" Command="{Binding CrudCommand}" CommandParameter="employee-create" Padding="10,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,6,0" />
+                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="employee-update" Padding="10,6" Margin="0,0,6,0" />
+                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="employee-delete" Padding="10,6" />
+                    </WrapPanel>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee, Mode=TwoWay}"
+                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="First Name" Binding="{Binding FirstName}" Width="160" />
+                            <DataGridTextColumn Header="Last Name" Binding="{Binding LastName}" Width="160" />
+                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*" />
+                            <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="180" />
+                            <DataGridTextColumn Header="Hire Date" Binding="{Binding HireDate}" Width="130" />
+                            <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="90" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- Users / Settings Tab -->
+            <TabItem Header="Users">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="White" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Create user" FontSize="22" FontWeight="SemiBold" Foreground="#19191A" />
+                            <TextBlock Text="Admin, receptionist and customer accounts." FontSize="13" Foreground="#707079" Margin="0,4,0,14" />
+                            <WrapPanel Orientation="Horizontal">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="First name" FontSize="12" Foreground="#707079" />
+                                    <TextBox Text="{Binding NewUserFirstName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Last name" FontSize="12" Foreground="#707079" />
+                                    <TextBox Text="{Binding NewUserLastName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Email" FontSize="12" Foreground="#707079" />
+                                    <TextBox Text="{Binding NewUserEmail, UpdateSourceTrigger=PropertyChanged}" Width="190" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Phone" FontSize="12" Foreground="#707079" />
+                                    <TextBox Text="{Binding NewUserPhone, UpdateSourceTrigger=PropertyChanged}" Width="130" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Role" FontSize="12" Foreground="#707079" />
+                                    <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding NewUserRole}" Width="130" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Password" FontSize="12" Foreground="#707079" />
+                                    <PasswordBox x:Name="NewUserPasswordBox" Width="150" />
+                                </StackPanel>
+                                <Button Content="Create user" Click="CreateUser_Click" Padding="14,8" VerticalAlignment="Bottom"
+                                        Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </TabItem>
 
             <!-- Alerts Tab -->
