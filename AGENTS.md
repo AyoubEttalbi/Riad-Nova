@@ -7,7 +7,8 @@ Context file for future AI sessions. Read this first, then `docs/ARCHITECTURE.md
 
 - Mini projet .NET, EMSI S7, teacher: Mr. IDMANSOUR. Deadline: **13/12/2026**.
 - Teacher PDF: `../Mini Projet - DotNet - 26-27.pdf` (hotel reservation app).
-- Team of 4. Owner of this repo: Ayoub Ettalbi.
+- Team of 4: Ayoub ETTALBI (backend), Souhail BECHCHARI (web),
+  Oubaydoullah ASLI (quality/integrations/tests), Yassine Lamghari El Kossori (auth/WPF).
 - Product name: **Riad Nova** (hotel in Marrakech).
 - Repository root: `/home/ayoub/school/s7/C# and .NET/PROJECT/Riad-Nova`.
 - Git repo initialized and pushed: `origin https://github.com/AyoubEttalbi/Riad-Nova.git`

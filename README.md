@@ -139,6 +139,13 @@ Authentication for API calls: `Authorization: Bearer <token>`.
 - Confirmation emails are queued (`IEmailQueue`) and sent by a background worker; booking never waits for SMTP.
 - Only the owning customer can view/cancel their reservation on the MVC front-office.
 
+## Team
+
+- Ayoub ETTALBI - backend / architecture
+- Souhail BECHCHARI - front-office web
+- Oubaydoullah ASLI - qualité / intégrations / tests
+- Yassine Lamghari El Kossori - authentification / back-office WPF
+
 ## Deliverables
 
 - Report: `compte rendu/Mini Projet Riad Nova.docx` (+ `.pdf`), 19 pages.

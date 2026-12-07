@@ -47,10 +47,11 @@ If behind schedule, drop in this order: email queue + DB lock -> sorting UI -> W
 
 | Member | Role | Owns |
 | --- | --- | --- |
-| A | Backend / domain | Domain + Application, EF model, migrations, reservation rules, tests |
-| B | Front-office web | MVC controllers/views, customer accounts, booking UX |
-| C | Back-office desktop (Windows) | WPF views/viewmodels, API client features, printing |
-| D | Platform / integrations / docs | Docker, Identity/JWT, Serilog, PDF/QR/Excel/email wiring, report + PPT |
+| A - Ayoub ETTALBI | Backend / architecture | Domain + Application, EF model, migrations, reservation rules |
+| B - Souhail BECHCHARI | Front-office web | MVC controllers/views, customer accounts, booking UX |
+| C - Oubaydoullah ASLI | Qualité / intégrations | Tests xUnit, Docker, Serilog, PDF/QR/Excel, documentation |
+| D - Yassine Lamghari El Kossori | Authentification / back-office desktop | Identity/JWT, vues WPF, ApiClient, connexion et impression |
+
 
 Rules: one feature = one branch = one pull request into `develop`; `main` only receives tested merges; a feature is done when it builds, has a screenshot, and is demoed to the group.
 
