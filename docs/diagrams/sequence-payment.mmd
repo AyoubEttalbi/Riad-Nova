@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Receptionniste
+    participant WPF as Back-office WPF
+    participant API as /api/payments
+    participant Service as PaymentService
+    participant DB as SQL Server
+
+    Receptionniste->>WPF: Sélectionne une réservation, montant, méthode
+    WPF->>API: POST /api/payments (JWT)
+    API->>Service: CreateAsync(CreatePaymentRequest)
+    Service->>DB: SELECT réservation + paiement existant
+    alt Montant incorrect ou statut non payable
+        Service-->>API: BusinessRuleException (400)
+        API-->>WPF: Problem details
+    else Paiement valide
+        Service->>DB: INSERT Payment (Paid)
+        Service->>DB: UPDATE Reservation.Status = Confirmed
+        Service->>DB: COMMIT
+        Service-->>API: PaymentDto
+        API-->>WPF: 201 + paiement
+        WPF-->>Receptionniste: Message de confirmation
+    end

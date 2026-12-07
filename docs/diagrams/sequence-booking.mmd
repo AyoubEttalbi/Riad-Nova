@@ -1,0 +1,23 @@
+sequenceDiagram
+    actor Client
+    participant MVC as Front-office MVC
+    participant Service as ReservationService
+    participant DB as SQL Server
+    participant Queue as EmailWorker
+
+    Client->>MVC: POST /Booking/Create (dates, chambres)
+    MVC->>Service: CreateAsync(CreateReservationRequest)
+    Service->>DB: BeginTransaction (SERIALIZABLE)
+    Service->>DB: SELECT chambres (statut != Maintenance/Nettoyage)
+    Service->>DB: SELECT réservations chevauchantes
+    alt Conflit de disponibilité
+        Service-->>MVC: BusinessRuleException (400)
+        MVC-->>Client: Formulaire + message d'erreur
+    else Dates libres
+        Service->>DB: INSERT Reservation + ReservationRoom
+        Service->>DB: COMMIT
+        Service->>Queue: Enqueue(emailConfirmation)
+        Service-->>MVC: ReservationDto
+        MVC-->>Client: Redirection vers détails
+        Queue->>Client: Email de confirmation (SMTP)
+    end

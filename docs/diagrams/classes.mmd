@@ -1,0 +1,107 @@
+classDiagram
+    class BaseEntity {
+        +Guid Id
+        +DateTime CreatedAt
+    }
+    class Customer {
+        +string FirstName
+        +string LastName
+        +string Email
+        +string Phone
+        +string IdentityUserId
+    }
+    class Employee {
+        +string FirstName
+        +string LastName
+        +string Email
+        +string Position
+        +DateOnly HireDate
+        +bool IsActive
+    }
+    class RoomType {
+        +string Name
+        +string Description
+        +decimal BasePrice
+        +int Capacity
+        +bool IsActive
+    }
+    class RoomImage {
+        +string Url
+        +bool IsCover
+        +int SortOrder
+    }
+    class Room {
+        +string Number
+        +int Floor
+        +RoomStatus Status
+    }
+    class Reservation {
+        +string Reference
+        +DateOnly CheckIn
+        +DateOnly CheckOut
+        +ReservationStatus Status
+        +decimal TotalPrice
+        +string Notes
+    }
+    class ReservationRoom {
+        +decimal PricePerNight
+    }
+    class Payment {
+        +decimal Amount
+        +PaymentMethod Method
+        +PaymentStatus Status
+        +DateTime PaidAt
+    }
+    class Notification {
+        +string Title
+        +string Message
+        +bool IsRead
+    }
+    class AuditLog {
+        +string Action
+        +string EntityName
+        +string EntityId
+    }
+    class ApplicationUser {
+        +string Email
+        +string FullName
+    }
+    class IReservationService {
+        <<interface>>
+        +CreateAsync(request)
+        +UpdateStatusAsync(id, status)
+        +CancelAsync(id)
+        +GetAvailableAsync(dates)
+    }
+    class ReservationService {
+        -IAppDbContext db
+        -IEmailQueue queue
+        +CreateAsync(request)
+    }
+    class EmailWorker {
+        -Channel~QueuedEmail~ channel
+        +ExecuteAsync(token)
+    }
+
+    BaseEntity <|-- Customer
+    BaseEntity <|-- Employee
+    BaseEntity <|-- RoomType
+    BaseEntity <|-- RoomImage
+    BaseEntity <|-- Room
+    BaseEntity <|-- Reservation
+    BaseEntity <|-- Payment
+    BaseEntity <|-- Notification
+    BaseEntity <|-- AuditLog
+
+    Reservation "1" --> "1" Customer
+    Reservation "1" --> "*" ReservationRoom
+    ReservationRoom "*" --> "1" Room
+    Room "*" --> "1" RoomType
+    RoomType "1" --> "*" RoomImage
+    Reservation "1" --> "0..1" Payment
+    Customer "0..1" --> "0..1" ApplicationUser
+    Employee "0..1" --> "0..1" ApplicationUser
+
+    IReservationService <|.. ReservationService
+    ReservationService --> IAppDbContext
+    ReservationService --> EmailWorker : enqueue
