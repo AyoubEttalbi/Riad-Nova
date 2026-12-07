@@ -18,3 +18,5 @@ TestResults/
 *.db-wal
 tmp/
 
+
+.~lock.*#
