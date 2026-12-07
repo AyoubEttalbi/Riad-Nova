@@ -100,12 +100,12 @@ Legend: **Done** = implemented and testable now; **Partial** = backend ready, UI
 
 ## 5. Deliverables checklist
 
-- [ ] Report: cahier des charges (actors, needs, scope, non-functional).
-- [ ] Report: conception (use case diagram, class diagram, ER diagram, sequence diagrams: booking, payment, login).
-- [ ] Report: mise en oeuvre (architecture, stack, screenshots, difficulties, tests).
-- [ ] Working project archive (without `bin/obj`, with `.env.example` and README).
-- [ ] GitHub repository link (public, README + screenshots + tags).
-- [ ] PowerPoint (problem, architecture, demo screenshots, business rules, team split, next steps).
+- [x] Report: cahier des charges (acteurs, besoins, périmètre, contraintes).
+- [x] Report: conception (cas d'utilisation, classes, ER, séquences réservation/paiement/authentification).
+- [x] Report: mise en œuvre (architecture, stack, captures, difficultés, tests).
+- [x] Projet livré via le dépôt GitHub (`bin/obj` et `.env` exclus par `.gitignore`, `.env.example` fourni).
+- [x] GitHub repository (README + docs + captures ; tag v1.0 à créer).
+- [x] PowerPoint (problème, architecture, démo, règles métier, équipe, perspectives).
 
 ## 6. Risks and mitigations
 

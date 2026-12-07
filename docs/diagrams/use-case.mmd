@@ -1,0 +1,26 @@
+flowchart LR
+    Client((Client))
+    Receptionniste((Réceptionniste))
+    Admin((Administrateur))
+
+    Client --> UC1[Créer un compte]
+    Client --> UC2[Se connecter]
+    Client --> UC3[Rechercher des chambres disponibles]
+    Client --> UC4[Réserver une chambre]
+    Client --> UC5[Recevoir la confirmation par email]
+    Client --> UC6[Consulter ses réservations]
+    Client --> UC7[Télécharger le bon PDF avec QR]
+
+    Receptionniste --> UC8[Gérer les clients]
+    Receptionniste --> UC9[Check-in / Check-out]
+    Receptionniste --> UC10[Suivi des réservations]
+    Receptionniste --> UC11[Enregistrer un paiement]
+
+    Admin --> UC12[Gérer les employés et les utilisateurs]
+    Admin --> UC13[Gérer les types de chambres, images et tarifs]
+    Admin --> UC14[Gérer les chambres et la disponibilité]
+    Admin --> UC15[Consulter le tableau de bord et les alertes]
+    Admin --> UC16[Importer / Exporter Excel et CSV]
+
+    UC4 --> UC5
+    UC5 --> UC7

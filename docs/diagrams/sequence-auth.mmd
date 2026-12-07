@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor Utilisateur
+    participant Client as WPF ou navigateur
+    participant Auth as AuthController / AccountController
+    participant Identity as ASP.NET Core Identity
+    participant Token as IJwtTokenService
+
+    Utilisateur->>Client: Email + mot de passe
+    Client->>Auth: POST login
+    Auth->>Identity: FindByEmailAsync + CheckPasswordAsync
+    alt Identifiants invalides
+        Identity-->>Auth: Échec
+        Auth-->>Client: 401 / message d'erreur
+    else Identifiants valides
+        Identity-->>Auth: Utilisateur + rôles
+        alt Client WPF
+            Auth->>Token: CreateToken(userId, email, roles)
+            Token-->>Auth: JWT (2h)
+            Auth-->>Client: JWT (2h)
+            Client->>Token: Authorization: Bearer <token> sur /api/*
+        else Navigateur MVC
+            Auth-->>Client: Cookie Identity
+            Client->>API: Cookie sur les pages MVC
+        end
+    end

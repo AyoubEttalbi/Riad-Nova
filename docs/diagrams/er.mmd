@@ -1,0 +1,87 @@
+erDiagram
+    ApplicationUser ||--o| Customer : "IdentityUserId"
+    ApplicationUser ||--o| Employee : "IdentityUserId"
+    Customer ||--o{ Reservation : books
+    Reservation ||--|{ ReservationRoom : contains
+    Room ||--o{ ReservationRoom : assigned_to
+    RoomType ||--o{ Room : categorizes
+    RoomType ||--o{ RoomImage : illustrated_by
+    Reservation ||--o| Payment : paid_by
+
+    Customer {
+        guid Id PK
+        string FirstName
+        string LastName
+        string Email UK
+        string Phone
+        string IdentityUserId FK
+    }
+    Employee {
+        guid Id PK
+        string FirstName
+        string LastName
+        string Email UK
+        string Position
+        date HireDate
+        bool IsActive
+        string IdentityUserId FK
+    }
+    RoomType {
+        guid Id PK
+        string Name UK
+        string Description
+        decimal BasePrice
+        int Capacity
+        bool IsActive
+    }
+    RoomImage {
+        guid Id PK
+        guid RoomTypeId FK
+        string Url
+        bool IsCover
+        int SortOrder
+    }
+    Room {
+        guid Id PK
+        string Number UK
+        int Floor
+        int Status
+        guid RoomTypeId FK
+    }
+    Reservation {
+        guid Id PK
+        string Reference UK
+        guid CustomerId FK
+        date CheckIn
+        date CheckOut
+        int Status
+        decimal TotalPrice
+        datetime CreatedAt
+    }
+    ReservationRoom {
+        guid ReservationId PK,FK
+        guid RoomId PK,FK
+        decimal PricePerNight
+    }
+    Payment {
+        guid Id PK
+        guid ReservationId FK,UK
+        decimal Amount
+        int Method
+        int Status
+        datetime PaidAt
+    }
+    Notification {
+        guid Id PK
+        string RecipientEmail
+        string Title
+        string Message
+        bool IsRead
+    }
+    AuditLog {
+        guid Id PK
+        string Action
+        string EntityName
+        string EntityId
+        datetime CreatedAt
+    }

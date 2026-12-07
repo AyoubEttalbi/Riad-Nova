@@ -139,6 +139,13 @@ Authentication for API calls: `Authorization: Bearer <token>`.
 - Confirmation emails are queued (`IEmailQueue`) and sent by a background worker; booking never waits for SMTP.
 - Only the owning customer can view/cancel their reservation on the MVC front-office.
 
+## Deliverables
+
+- Report: `compte rendu/Mini Projet Riad Nova.docx` (+ `.pdf`), 19 pages.
+- Diagrams: `docs/diagrams/*.png` (use case, classes, ER, sequences, architecture).
+- Screenshots: `docs/screenshots/*.png`.
+- Slides: `presentation/Riad Nova - Presentation.pptx` (+ `.pdf`), 13 slides.
+
 ## Status
 
 Implemented: solution architecture, database + migration, seeding, Identity (cookie + JWT), all business services, overlap prevention, MVC booking flow, PDF voucher with QR, Excel/CSV export/import, email notifications, Serilog, Docker, CI, 22 unit tests, WPF dashboard/reservations/rooms/customers/employees/alerts with check-in/out, cancel, voucher and export commands.

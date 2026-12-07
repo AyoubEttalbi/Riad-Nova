@@ -1,0 +1,8 @@
+flowchart TB
+    WPF["Back-office WPF\n(Windows)"] -->|"JWT /api/*"| WEB
+    Browser["Navigateur client\nMVC + Razor"] -->|"Cookie"| WEB
+    WEB["RiadNova.Web\nMVC + REST API"] --> APP
+    APP["RiadNova.Application\nServices métier + DTOs"] --> INF
+    INF["RiadNova.Infrastructure\nEF Core + Identity + emails/PDF"] --> DB
+    INF -.-> SMTP["Mailpit / SMTP"]
+    DB[("SQL Server 2022")]
