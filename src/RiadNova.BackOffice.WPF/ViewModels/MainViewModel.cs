@@ -1,5 +1,7 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
+using System.Windows.Data;
 using RiadNova.Application.Common;
 using RiadNova.Application.DTOs;
 using RiadNova.BackOffice.WPF.Services;
@@ -51,6 +53,10 @@ public class MainViewModel : ObservableObject
     private string _newUserLastName = string.Empty;
     private string _newUserRole = UserRoles.Customer;
     private string _newUserPhone = string.Empty;
+    private string _reservationSearch = string.Empty;
+    private string _roomSearch = string.Empty;
+    private string _customerSearch = string.Empty;
+    private string _employeeSearch = string.Empty;
 
     public MainViewModel(ApiClient api)
     {
@@ -77,6 +83,122 @@ public class MainViewModel : ObservableObject
         PreviousRoomPageCommand = new AsyncRelayCommand(
             () => GoToRoomPage(RoomPage - 1), () => RoomPage > 1, ReportError);
         CrudCommand = new ParameterRelayCommand(CrudAsync, onError: ReportError);
+
+        CollectionViewSource.GetDefaultView(Reservations).Filter = item => item is ReservationDto r
+            && Matches(ReservationSearch, r.Reference, r.CustomerName, r.Status.ToString());
+        CollectionViewSource.GetDefaultView(Rooms).Filter = item => item is RoomDto r
+            && Matches(RoomSearch, r.Number, r.RoomTypeName, r.Status.ToString());
+        CollectionViewSource.GetDefaultView(Customers).Filter = item => item is CustomerDto c
+            && Matches(CustomerSearch, c.FirstName, c.LastName, c.Email, c.Phone);
+        CollectionViewSource.GetDefaultView(Employees).Filter = item => item is EmployeeDto e
+            && Matches(EmployeeSearch, e.FirstName, e.LastName, e.Email, e.Position);
+    }
+
+    private static bool Matches(string search, params string?[] fields)
+        => string.IsNullOrWhiteSpace(search)
+           || fields.Any(f => f?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) == true);
+
+    private static void RefreshView(System.Collections.IEnumerable source)
+        => CollectionViewSource.GetDefaultView(source).Refresh();
+
+    public string ReservationSearch
+    {
+        get => _reservationSearch;
+        set { if (SetProperty(ref _reservationSearch, value)) RefreshView(Reservations); }
+    }
+
+    public string RoomSearch
+    {
+        get => _roomSearch;
+        set { if (SetProperty(ref _roomSearch, value)) RefreshView(Rooms); }
+    }
+
+    public string CustomerSearch
+    {
+        get => _customerSearch;
+        set { if (SetProperty(ref _customerSearch, value)) RefreshView(Customers); }
+    }
+
+    public string EmployeeSearch
+    {
+        get => _employeeSearch;
+        set { if (SetProperty(ref _employeeSearch, value)) RefreshView(Employees); }
+    }
+
+    public string FirstName => (Api.FullName ?? "there").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "there";
+
+    public string Greeting => DateTime.Now.Hour switch
+    {
+        < 12 => $"Good morning, {FirstName}",
+        < 18 => $"Good afternoon, {FirstName}",
+        _ => $"Good evening, {FirstName}"
+    };
+
+    public string TodayText => DateTime.Today.ToString("ddd, dd MMM yyyy", CultureInfo.GetCultureInfo("en-US"));
+
+    public int OtherRooms => Stats is null ? 0 : Math.Max(0, Stats.TotalRooms - Stats.AvailableRooms - Stats.OccupiedRooms);
+
+    public string OccupancyText => $"{OccupancyRate:0}%";
+
+    public double NotPendingRate => Stats is { TotalReservations: > 0 }
+        ? 100.0 * (Stats.TotalReservations - Stats.PendingReservations) / Stats.TotalReservations
+        : 0;
+
+    public double OccupancyFraction => OccupancyRate / 100.0;
+    public double NotPendingFraction => NotPendingRate / 100.0;
+    public int NotPendingCount => Stats is null ? 0 : Stats.TotalReservations - Stats.PendingReservations;
+
+    private decimal _topRateValue;
+    public decimal TopRateValue { get => _topRateValue; private set => SetProperty(ref _topRateValue, value); }
+
+    public double OtherRoomsRate => Stats is { TotalRooms: > 0 } ? 100.0 * OtherRooms / Stats.TotalRooms : 0;
+
+    public string RevenueChipText => $"Paid since {new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("d MMM", CultureInfo.GetCultureInfo("en-US"))}";
+
+    public ObservableCollection<BarItem> RateBars { get; } = [];
+    public ObservableCollection<CustomerDto> TopGuests { get; } = [];
+
+    private string _topRateText = string.Empty;
+    public string TopRateText { get => _topRateText; private set => SetProperty(ref _topRateText, value); }
+
+    private int _extraGuests;
+    public int ExtraGuests { get => _extraGuests; private set => SetProperty(ref _extraGuests, value); }
+
+    private AlertDto? _topAlert;
+    public AlertDto? TopAlert { get => _topAlert; private set => SetProperty(ref _topAlert, value); }
+
+    private void UpdateBento()
+    {
+        var types = RoomTypes.Where(t => t.IsActive).OrderBy(t => t.BasePrice).ToList();
+        if (types.Count == 0)
+            types = RoomTypes.OrderBy(t => t.BasePrice).ToList();
+        var max = types.Count > 0 ? types.Max(t => t.BasePrice) : 0m;
+        var top = types.LastOrDefault();
+        RateBars.Clear();
+        foreach (var type in types)
+        {
+            var height = max > 0 ? Math.Max(6, (double)(type.BasePrice / max) * 96) : 6;
+            RateBars.Add(new BarItem(type.Name, type.BasePrice, height, ReferenceEquals(type, top),
+                $"{type.Name}: {type.BasePrice:N0} MAD / night, up to {type.Capacity} guests"));
+        }
+        TopRateValue = top?.BasePrice ?? 0m;
+        TopRateText = top is null ? "No room types yet" : $"{top.Name} is the top rate";
+
+        TopGuests.Clear();
+        foreach (var guest in Customers.OrderByDescending(c => c.ReservationCount).ThenBy(c => c.LastName).Take(5))
+            TopGuests.Add(guest);
+        ExtraGuests = Math.Max(0, (Stats?.TotalCustomers ?? Customers.Count) - TopGuests.Count);
+
+        TopAlert = Alerts
+            .OrderBy(a => a.Severity switch { "Urgent" => 0, "Warning" => 1, _ => 2 })
+            .ThenByDescending(a => a.CreatedAt)
+            .FirstOrDefault();
+
+        OnPropertyChanged(nameof(NotPendingRate));
+        OnPropertyChanged(nameof(OtherRoomsRate));
+        OnPropertyChanged(nameof(OccupancyFraction));
+        OnPropertyChanged(nameof(NotPendingFraction));
+        OnPropertyChanged(nameof(NotPendingCount));
     }
 
     public ApiClient Api { get; }
@@ -389,6 +511,8 @@ public class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(OccupancyRate));
             OnPropertyChanged(nameof(AvailabilityRate));
             OnPropertyChanged(nameof(PendingRate));
+            OnPropertyChanged(nameof(OtherRooms));
+            OnPropertyChanged(nameof(OccupancyText));
 
             var reservationSort = Uri.EscapeDataString(ReservationSort ?? "created");
             var reservations = await Api.GetAsync<PagedResult<ReservationDto>>(
@@ -434,6 +558,8 @@ public class MainViewModel : ObservableObject
                     foreach (var alert in alerts)
                         Alerts.Add(alert);
             }
+
+            UpdateBento();
 
             ReservationTotalPages = Math.Max(1, reservations?.TotalPages ?? 1);
             RoomTotalPages = Math.Max(1, rooms?.TotalPages ?? 1);

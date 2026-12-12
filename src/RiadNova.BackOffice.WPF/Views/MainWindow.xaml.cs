@@ -32,6 +32,18 @@ public partial class MainWindow : Window
         _viewModel.NewUserPassword = NewUserPasswordBox.Password;
         if (_viewModel.CrudCommand.CanExecute("user-create"))
             _viewModel.CrudCommand.Execute("user-create");
-            NewUserPasswordBox.Clear();
+        NewUserPasswordBox.Clear();
+    }
+
+    private void Alerts_Click(object sender, RoutedEventArgs e) => Nav.SelectedItem = AlertsTab;
+
+    private void GoCustomers_Click(object sender, RoutedEventArgs e) => Nav.SelectedItem = CustomersTab;
+
+    private void GoReservations_Click(object sender, RoutedEventArgs e) => Nav.SelectedItem = ReservationsTab;
+
+    private void Logout_Click(object sender, RoutedEventArgs e)
+    {
+        new LoginWindow().Show();
+        Close();
     }
 }

@@ -1,362 +1,1162 @@
 <Window x:Class="RiadNova.BackOffice.WPF.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:RiadNova.BackOffice.WPF.Controls"
         Title="Riad Nova - Back-office"
-        Height="780" Width="1240"
-        WindowStartupLocation="CenterScreen">
-    <Grid Background="#F4F1EC">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="64" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="32" />
-        </Grid.RowDefinitions>
+        Height="900" Width="1440" MinHeight="720" MinWidth="1180"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource WindowStyle}">
+    <Window.Resources>
+        <c:InitialsConverter x:Key="Initials" />
+        <c:NameToBrushConverter x:Key="NameBrush" />
 
-        <Border Grid.Row="0" Background="#1E1E1E">
-            <DockPanel Margin="20,0" VerticalAlignment="Center">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Riad" Foreground="White" FontSize="22" FontWeight="Bold" />
-                    <TextBlock Text="Nova" Foreground="#DFA974" FontSize="22" FontWeight="Bold" />
-                    <TextBlock Text="  Back-office" Foreground="#9A9A9A" FontSize="13" VerticalAlignment="Bottom" Margin="4,0,0,3" />
+        <Style x:Key="WhenLoading" TargetType="TextBlock">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="#8A8F9C" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Stats}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="WhenLoaded" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Stats}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="WhenNoAlert" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TopAlert}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="WhenExtraGuests" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ExtraGuests}" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="AlertSpotlight">
+            <DockPanel LastChildFill="False">
+                <DockPanel DockPanel.Dock="Top">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CreatedAt, StringFormat='{}{0:dd MMM, HH:mm}'}" FontSize="13"
+                               Foreground="{StaticResource TileMutedBrush}" VerticalAlignment="Center" />
+                    <Border CornerRadius="14" Background="{StaticResource PrimaryBrush}" Padding="14,5" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Category}" FontSize="13" Foreground="White" />
+                    </Border>
+                </DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,20,0,0">
+                    <TextBlock FontSize="14" Foreground="{StaticResource TileMutedBrush}" TextTrimming="CharacterEllipsis">
+                        <Run Text="Needs attention" /><Run x:Name="RefSep" Text=" - " /><Run Text="{Binding Reference, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding Title}" FontSize="20" Foreground="{StaticResource TileInkBrush}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="56" />
                 </StackPanel>
-
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <StackPanel Margin="0,0,16,0">
-                        <TextBlock Text="{Binding UserName}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                        <TextBlock Text="{Binding Role}" Foreground="#9A9A9A" FontSize="11" HorizontalAlignment="Right" />
-                    </StackPanel>
-                    <Button Content="Refresh" Command="{Binding RefreshCommand}" Padding="14,6" Background="#DFA974"
-                            Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" Margin="0,0,8,0" />
-                    <Button Content="Export Bookings" Command="{Binding ExportReservationsCommand}" Padding="12,6" Background="#333333"
-                            Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                    <Border x:Name="Dot" Style="{StaticResource ChipDot}" Background="{StaticResource PrimaryBrush}">
+                        <Path Data="{StaticResource ClockPath}" Style="{StaticResource ChipGlyph}" StrokeThickness="2.2" />
+                    </Border>
+                    <TextBlock x:Name="Badge" Text="FOR YOUR INFORMATION" FontSize="12" FontWeight="Bold" Margin="9,0,0,0" VerticalAlignment="Center"
+                               Foreground="{StaticResource PrimaryBrush}" />
                 </StackPanel>
             </DockPanel>
-        </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Severity}" Value="Urgent">
+                    <Setter TargetName="Dot" Property="Background" Value="{StaticResource BadBrush}" />
+                    <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource BadTextBrush}" />
+                    <Setter TargetName="Badge" Property="Text" Value="URGENT - HANDLE NOW" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                    <Setter TargetName="Dot" Property="Background" Value="{StaticResource AttentionBrush}" />
+                    <Setter TargetName="Badge" Property="Foreground" Value="{StaticResource AttentionTextBrush}" />
+                    <Setter TargetName="Badge" Property="Text" Value="NEEDS A LOOK TODAY" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Reference}" Value="{x:Null}">
+                    <Setter TargetName="RefSep" Property="Text" Value="" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
-        <TabControl Grid.Row="1" Margin="16" Background="White" BorderThickness="0">
-            <!-- Dashboard Tab -->
-            <TabItem Header="Dashboard">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="20">
-                        <TextBlock Text="Dashboard" FontSize="22" FontWeight="Bold" Margin="0,0,0,16" />
+        <DataTemplate x:Key="GuestCell">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Avatar}" Width="28" Height="28" CornerRadius="14">
+                    <TextBlock Text="{Binding CustomerName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="11" />
+                </Border>
+                <TextBlock Text="{Binding CustomerName}" Margin="10,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
 
-                        <UniformGrid Rows="2" Columns="4" Margin="0,0,0,20">
-                            <Border Background="#F8F1E4" CornerRadius="10" Padding="16" Margin="6">
-                                <StackPanel>
-                                    <TextBlock Text="Rooms" Foreground="#8A6D3B" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.TotalRooms}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#E9F5EC" CornerRadius="10" Padding="16" Margin="6">
-                                <StackPanel>
-                                    <TextBlock Text="Available" Foreground="#3B7A4A" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.AvailableRooms}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#FDECEA" CornerRadius="10" Padding="16" Margin="6">
-                                <StackPanel>
-                                    <TextBlock Text="Occupied" Foreground="#A33B2E" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.OccupiedRooms}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#EDF1FA" CornerRadius="10" Padding="16" Margin="6">
-                                <StackPanel>
-                                    <TextBlock Text="Customers" Foreground="#34508C" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.TotalCustomers}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#F2EDF8" CornerRadius="10" Padding="16" Margin="6">
-                                <StackPanel>
-                                    <TextBlock Text="Reservations" Foreground="#5B3B8C" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.TotalReservations}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#FFF6E0" CornerRadius="10" Padding="16" Margin="6">
-                                <StackPanel>
-                                    <TextBlock Text="Pending" Foreground="#8A6D3B" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.PendingReservations}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#E8F6F8" CornerRadius="10" Padding="16" Margin="6" Grid.ColumnSpan="2">
-                                <StackPanel>
-                                    <TextBlock Text="Revenue this month (MAD)" Foreground="#2C6B75" FontSize="12" />
-                                    <TextBlock Text="{Binding Stats.RevenueThisMonth, StringFormat={}{0:0.00}}" FontSize="26" FontWeight="Bold" />
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
+        <DataTemplate x:Key="PersonCell">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Avatar}">
+                    <TextBlock Style="{StaticResource AvatarText}">
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{StaticResource Initials}">
+                                <Binding Path="FirstName" />
+                                <Binding Path="LastName" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </Border>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock FontWeight="Medium">
+                        <Run Text="{Binding FirstName, Mode=OneWay}" /> <Run Text="{Binding LastName, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding Email}" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
 
-                        <StackPanel Margin="6,0,6,16">
-                            <TextBlock Text="Occupancy" FontSize="12" Foreground="#707079" />
-                            <ProgressBar Height="8" Value="{Binding OccupancyRate}" Maximum="100" Foreground="#DFA974" Background="#EBEBEB" />
-                            <TextBlock Text="Availability" FontSize="12" Foreground="#707079" Margin="0,8,0,0" />
-                            <ProgressBar Height="8" Value="{Binding AvailabilityRate}" Maximum="100" Foreground="#16A34A" Background="#EBEBEB" />
-                            <TextBlock Text="Pending reservations" FontSize="12" Foreground="#707079" Margin="0,8,0,0" />
-                            <ProgressBar Height="8" Value="{Binding PendingRate}" Maximum="100" Foreground="#DC2626" Background="#EBEBEB" />
+    <TabControl x:Name="Nav" TabStripPlacement="Left">
+        <TabControl.Template>
+            <ControlTemplate TargetType="TabControl">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="256" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource InkBrush}">
+                                        <TextBlock Text="RN" Foreground="White" FontWeight="Bold" FontSize="13"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Riad Nova" FontWeight="SemiBold" FontSize="14.5" Foreground="{StaticResource InkBrush}" />
+                                        <TextBlock Text="Hotel back-office" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border DockPanel.Dock="Bottom" Margin="16,0,16,16" Padding="0,14,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource Avatar}" Width="38" Height="38" CornerRadius="19">
+                                        <TextBlock Text="{Binding UserName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="13" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Role}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource GhostButton}" Width="34" Height="34" Padding="0"
+                                            FontFamily="{StaticResource IconFont}" Content="&#xE7E8;" ToolTip="Sign out" Click="Logout_Click" />
+                                </Grid>
+                            </Border>
+
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel IsItemsHost="True" Margin="0,4,0,12" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="76" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="34" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="28,0">
+                            <DockPanel VerticalAlignment="Center">
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                    <Border Width="40" Height="40" CornerRadius="20" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                                        <TextBlock Style="{StaticResource Icon}" FontSize="16" Foreground="{StaticResource InkBrush}"
+                                                   Text="{Binding SelectedItem.Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    </Border>
+                                    <TextBlock Margin="12,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource InkBrush}"
+                                               Text="{Binding SelectedItem.Header, RelativeSource={RelativeSource TemplatedParent}}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Border Height="38" CornerRadius="10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,0" Margin="0,0,10,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" FontSize="13" />
+                                            <TextBlock Text="{Binding TodayText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Grid Margin="0,0,10,0">
+                                        <Button Style="{StaticResource IconButton}" Content="&#xEA8F;" ToolTip="Alerts" Click="Alerts_Click" />
+                                        <Border Background="{StaticResource DangerBrush}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-5,0" IsHitTestVisible="False">
+                                            <TextBlock Text="{Binding Alerts.Count}" Foreground="White" FontSize="10" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Alerts.Count}" Value="0">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
+                                    </Grid>
+                                    <Button Style="{StaticResource IconButton}" Content="&#xE72C;" ToolTip="Refresh data" Command="{Binding RefreshCommand}" Margin="0,0,10,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding ExportReservationsCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                                            <TextBlock Text="Export data" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <ContentPresenter Grid.Row="1" ContentSource="SelectedContent" Margin="28,24,28,16" />
+
+                        <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="28,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="BusyDot" Width="7" Height="7" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StatusMessage}" Margin="8,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                        <Setter TargetName="BusyDot" Property="Fill" Value="{StaticResource WarningBrush}" />
+                    </DataTrigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </TabControl.Template>
+
+        <TabItem Header="MAIN" Style="{StaticResource NavSection}" />
+
+        <TabItem x:Name="DashboardTab" Header="Dashboard" Tag="&#xE80F;" Style="{StaticResource NavItem}" IsSelected="True">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,22">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="PaymentButton_Click" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                <TextBlock Text="Register payment" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageTitle}" />
+                            <TextBlock Style="{StaticResource PageSubtitle}">
+                                <Run Text="Here is what is happening at Riad Nova today. You have" />
+                                <Run Text="{Binding Stats.PendingReservations, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                <Run Text="pending reservations and" />
+                                <Run Text="{Binding Alerts.Count, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                <Run Text="alerts." />
+                            </TextBlock>
                         </StackPanel>
+                    </DockPanel>
 
-                        <TextBlock Text="Latest reservations" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,8" />
-                        <DataGrid ItemsSource="{Binding Stats.RecentReservations}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False" Height="220">
+                    <Grid Margin="0,0,0,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="18" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ContentControl Grid.Row="0" Grid.Column="0" Style="{StaticResource Tile}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock Text="Revenue this month" Style="{StaticResource TileTitle}" />
+                                    <TextBlock Text="Payments marked as paid" Style="{StaticResource TileSubtitle}" />
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="Loading..." Style="{StaticResource WhenLoading}" />
+                                <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource WhenLoaded}">
+                                    <TextBlock Style="{StaticResource HeroNumber}">
+                                        <Run Text="{Binding Stats.RevenueThisMonth, Mode=OneWay, StringFormat={}{0:N0}}" /><Run Text=" MAD" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TileUnitBrush}" />
+                                    </TextBlock>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Border Style="{StaticResource ChipDot}" Background="{StaticResource GoodBrush}">
+                                            <Path Data="{StaticResource CheckMarkPath}" Style="{StaticResource ChipGlyph}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding RevenueChipText}" Style="{StaticResource ChipText}" Foreground="{StaticResource GoodTextBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </ContentControl>
+
+                        <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource TileButton}" Click="Alerts_Click" ToolTip="Open alerts">
+                            <Grid>
+                                <ContentControl Content="{Binding TopAlert}" ContentTemplate="{StaticResource AlertSpotlight}" Focusable="False" />
+                                <DockPanel LastChildFill="False" Style="{StaticResource WhenNoAlert}">
+                                    <Border DockPanel.Dock="Top" CornerRadius="14" Background="{StaticResource QuietTagBrush}" Padding="14,5" HorizontalAlignment="Left">
+                                        <TextBlock Text="All clear" FontSize="13" Foreground="{StaticResource TileTitleBrush}" />
+                                    </Border>
+                                    <StackPanel DockPanel.Dock="Top" Margin="0,20,0,0">
+                                        <TextBlock Text="Needs attention" FontSize="14" Foreground="{StaticResource TileMutedBrush}" />
+                                        <TextBlock Text="No alerts right now" FontSize="20" Foreground="{StaticResource TileInkBrush}" Margin="0,4,0,0" />
+                                        <TextBlock Text="Arrivals, departures and room issues will show up here." Style="{StaticResource TileSubtitle}" />
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                                        <Border Style="{StaticResource ChipDot}" Background="{StaticResource GoodBrush}">
+                                            <Path Data="{StaticResource CheckMarkPath}" Style="{StaticResource ChipGlyph}" />
+                                        </Border>
+                                        <TextBlock Text="NOTHING TO HANDLE" FontSize="12" FontWeight="Bold" Margin="9,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource GoodTextBrush}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Grid>
+                        </Button>
+
+                        <ContentControl Grid.Row="0" Grid.Column="4" Style="{StaticResource Tile}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding OccupancyRate, StringFormat={}{0:0}%}" FontFamily="{StaticResource DisplayFont}" FontSize="32" FontWeight="Bold" Foreground="{StaticResource TileInkBrush}" />
+                                        <TextBlock Text="Occupancy" FontSize="14" Foreground="{StaticResource TileMutedBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding NotPendingRate, StringFormat={}{0:0}%}" FontFamily="{StaticResource DisplayFont}" FontSize="32" FontWeight="Bold" Foreground="{StaticResource TileInkBrush}" />
+                                        <TextBlock Text="Bookings not pending" FontSize="14" Foreground="{StaticResource TileMutedBrush}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.Row="1" Margin="0,14,0,0" Height="132">
+                                    <c:RingsChart Width="132" Height="132" HorizontalAlignment="Left"
+                                                  OuterValue="{Binding OccupancyFraction}" InnerValue="{Binding NotPendingFraction}"
+                                                  OuterBrush="{StaticResource PrimaryBrush}" InnerBrush="{StaticResource GoodBrush}" TrackBrush="{StaticResource TrackBrush}" />
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource SurfaceBrush}" CornerRadius="8"
+                                            BorderBrush="#E6E8EE" BorderThickness="1" Padding="12,10" Margin="0,0,0,0" Effect="{StaticResource TileShadow}">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Fill="{StaticResource PrimaryBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="Occupied" FontSize="12" Foreground="{StaticResource TileMutedBrush}" Margin="7,0,0,0" />
+                                            </StackPanel>
+                                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TileInkBrush}" Margin="15,1,0,8">
+                                                <Run Text="{Binding Stats.OccupiedRooms, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding Stats.TotalRooms, Mode=OneWay}" /><Run Text=" rooms" />
+                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Fill="{StaticResource GoodBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="Not pending" FontSize="12" Foreground="{StaticResource TileMutedBrush}" Margin="7,0,0,0" />
+                                            </StackPanel>
+                                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TileInkBrush}" Margin="15,1,0,0">
+                                                <Run Text="{Binding NotPendingCount, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding Stats.TotalReservations, Mode=OneWay}" /><Run Text=" bookings" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </ContentControl>
+
+                        <ContentControl Grid.Row="2" Grid.Column="0" Style="{StaticResource Tile}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock Text="Nightly rate by room type" Style="{StaticResource TileTitle}" />
+                                    <TextBlock Margin="0,6,0,0">
+                                        <Run Text="{Binding TopRateValue, Mode=OneWay, StringFormat={}{0:N0}}" FontFamily="{StaticResource DisplayFont}" FontSize="36" FontWeight="Bold" Foreground="{StaticResource TileInkBrush}" /><Run Text=" MAD" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TileUnitBrush}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding TopRateText}" FontSize="13" Foreground="{StaticResource TileMutedBrush}" />
+                                </StackPanel>
+                                <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding RateBars}" Height="122" Margin="0,12,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="4,0" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                                <TextBlock x:Name="Lbl" DockPanel.Dock="Bottom" Text="{Binding Label}" FontSize="12" Foreground="{StaticResource TileMutedBrush}"
+                                                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
+                                                <Border x:Name="Bar" Height="{Binding Height}" VerticalAlignment="Bottom" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" />
+                                            </DockPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                    <Setter TargetName="Bar" Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                                    <Setter TargetName="Lbl" Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                                    <Setter TargetName="Lbl" Property="FontWeight" Value="Bold" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </ContentControl>
+
+                        <ContentControl Grid.Row="2" Grid.Column="2" Style="{StaticResource Tile}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock Text="Room status" Style="{StaticResource TileTitle}" />
+                                    <TextBlock Text="{Binding Stats.TotalRooms, StringFormat=Share of all {0} rooms, FallbackValue=Loading...}" Style="{StaticResource TileSubtitle}" />
+                                </StackPanel>
+                                <StackPanel DockPanel.Dock="Bottom">
+                                    <DockPanel Margin="0,0,0,7">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding AvailabilityRate, StringFormat={}{0:0}%}" FontWeight="SemiBold" Foreground="#0F9488" />
+                                        <TextBlock Text="Available" FontSize="14" Foreground="{StaticResource TileTitleBrush}" />
+                                    </DockPanel>
+                                    <ProgressBar Style="{StaticResource SlimBar}" Value="{Binding AvailabilityRate, Mode=OneWay}" Foreground="#14B8A6" Margin="0,0,0,16" />
+                                    <DockPanel Margin="0,0,0,7">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding OccupancyRate, StringFormat={}{0:0}%}" FontWeight="SemiBold" Foreground="{StaticResource PrimaryBrush}" />
+                                        <TextBlock Text="Occupied" FontSize="14" Foreground="{StaticResource TileTitleBrush}" />
+                                    </DockPanel>
+                                    <ProgressBar Style="{StaticResource SlimBar}" Value="{Binding OccupancyRate, Mode=OneWay}" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,0,16" />
+                                    <DockPanel Margin="0,0,0,7">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding OtherRoomsRate, StringFormat={}{0:0}%}" FontWeight="SemiBold" Foreground="{StaticResource AttentionTextBrush}" />
+                                        <TextBlock Text="Cleaning or maintenance" FontSize="14" Foreground="{StaticResource TileTitleBrush}" />
+                                    </DockPanel>
+                                    <ProgressBar Style="{StaticResource SlimBar}" Value="{Binding OtherRoomsRate, Mode=OneWay}" Foreground="{StaticResource AttentionBrush}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </ContentControl>
+
+                        <ContentControl Grid.Row="2" Grid.Column="4" Style="{StaticResource Tile}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock Text="Guests" Style="{StaticResource TileTitle}" />
+                                    <TextBlock Text="Registered customer profiles" Style="{StaticResource TileSubtitle}" />
+                                </StackPanel>
+                                <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="34" Content="View guests" Click="GoCustomers_Click" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ItemsControl ItemsSource="{Binding TopGuests}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Width="34" Height="34" CornerRadius="17" BorderBrush="White" BorderThickness="2" Margin="0,0,-9,0"
+                                                            Background="{Binding Email, Converter={StaticResource NameBrush}}">
+                                                        <Border.ToolTip>
+                                                            <TextBlock>
+                                                                <Run Text="{Binding FirstName, Mode=OneWay}" /> <Run Text="{Binding LastName, Mode=OneWay}" /><Run Text=" - " /><Run Text="{Binding ReservationCount, Mode=OneWay}" /><Run Text=" bookings" />
+                                                            </TextBlock>
+                                                        </Border.ToolTip>
+                                                        <TextBlock Foreground="White" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <TextBlock.Text>
+                                                                <MultiBinding Converter="{StaticResource Initials}">
+                                                                    <Binding Path="FirstName" />
+                                                                    <Binding Path="LastName" />
+                                                                </MultiBinding>
+                                                            </TextBlock.Text>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Width="34" Height="34" CornerRadius="17" BorderBrush="White" BorderThickness="2" Background="#EDE9FE"
+                                                ToolTip="Other registered guests" Style="{StaticResource WhenExtraGuests}">
+                                            <TextBlock Text="{Binding ExtraGuests, StringFormat=+{0}}" Foreground="#6D28D9" FontSize="11" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Stats.TotalCustomers, FallbackValue=...}" Style="{StaticResource HeroNumber}" />
+                            </DockPanel>
+                        </ContentControl>
+                    </Grid>
+
+                    <Border Style="{StaticResource Card}" Padding="18">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="6,0,0,14">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="32" Click="GoReservations_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="View all" Foreground="{StaticResource PrimaryBrush}" />
+                                        <Path Data="{StaticResource ChevronRightPath}" Stroke="{StaticResource PrimaryBrush}" StrokeThickness="2" Width="24" Height="24"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="0,0,-6,0" />
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel>
+                                    <TextBlock Text="Latest reservations" Style="{StaticResource TileTitle}" />
+                                    <TextBlock Text="The most recent bookings, newest first." Style="{StaticResource TileSubtitle}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding Stats.RecentReservations}" MaxHeight="330">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="190" ElementStyle="{StaticResource CellStrong}" />
+                                    <DataGridTemplateColumn Header="Guest" CellTemplate="{StaticResource GuestCell}" Width="*" SortMemberPath="CustomerName" />
+                                    <DataGridTextColumn Header="Stay" Width="210" ElementStyle="{StaticResource CellMuted}">
+                                        <DataGridTextColumn.Binding>
+                                            <MultiBinding StringFormat="{}{0:dd MMM} - {1:dd MMM yyyy}">
+                                                <Binding Path="CheckIn" />
+                                                <Binding Path="CheckOut" />
+                                            </MultiBinding>
+                                        </DataGridTextColumn.Binding>
+                                    </DataGridTextColumn>
+                                    <DataGridTemplateColumn Header="Status" CellTemplate="{StaticResource ReservationStatusPill}" Width="140" SortMemberPath="Status" />
+                                    <DataGridTextColumn Header="Total" Binding="{Binding TotalPrice, StringFormat={}{0:N2} MAD}" Width="150" ElementStyle="{StaticResource CellStrong}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem x:Name="ReservationsTab" Header="Reservations" Tag="&#xE787;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,20">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding ExportReservationsCommand}" Margin="0,0,10,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Text="Export to Excel" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource PrimaryButton}" Click="PaymentButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                <TextBlock Text="Register payment" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Reservation list" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Check guests in and out, cancel bookings and download vouchers." Style="{StaticResource PageSubtitle}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Margin="4,0,0,12">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBox Style="{StaticResource SearchBox}" Tag="Search reference, guest or status" Width="270" Margin="0,0,10,0"
+                                         Text="{Binding ReservationSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                <ComboBox ItemsSource="{Binding ReservationSortOptions}" SelectedItem="{Binding ReservationSort, Mode=TwoWay}" Width="130" Margin="0,0,10,0" ToolTip="Sort by" />
+                                <CheckBox Content="Desc" IsChecked="{Binding ReservationSortDescending, Mode=TwoWay}" Margin="0,0,12,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Command="{Binding ApplyReservationSortCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8CB;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                                        <TextBlock Text="Sort" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" Foreground="{StaticResource InkBrush}" />
+                                <TextBlock Text="All reservations" Style="{StaticResource CardTitle}" Margin="10,0,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border Grid.Row="1" Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,12">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource SecondaryButton}" Height="34" Command="{Binding CheckInCommand}" Margin="0,0,8,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource SuccessTextBrush}" />
+                                            <TextBlock Text="Check in" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Height="34" Command="{Binding CheckOutCommand}" Margin="0,0,8,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE72A;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource InfoBrush}" />
+                                            <TextBlock Text="Check out" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Height="34" Command="{Binding DownloadVoucherCommand}" Margin="0,0,8,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                            <TextBlock Text="Voucher PDF" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource DangerButton}" Height="34" Command="{Binding CancelReservationCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource DangerTextBrush}" />
+                                            <TextBlock Text="Cancel" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                                    <Run Text="Selected:" />
+                                    <Run Text="{Binding SelectedReservation.Reference, Mode=OneWay, FallbackValue='none - click a row', TargetNullValue='none - click a row'}"
+                                         FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+
+                        <DataGrid Grid.Row="2" ItemsSource="{Binding Reservations}" SelectedItem="{Binding SelectedReservation, Mode=TwoWay}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="180" />
-                                <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" />
-                                <DataGridTextColumn Header="Check-in" Binding="{Binding CheckIn}" Width="110" />
-                                <DataGridTextColumn Header="Check-out" Binding="{Binding CheckOut}" Width="110" />
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="110" />
-                                <DataGridTextColumn Header="Total" Binding="{Binding TotalPrice, StringFormat={}{0:0.00}}" Width="110" />
+                                <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="170" ElementStyle="{StaticResource CellStrong}" />
+                                <DataGridTemplateColumn Header="Guest" CellTemplate="{StaticResource GuestCell}" Width="*" SortMemberPath="CustomerName" />
+                                <DataGridTextColumn Header="Check-in" Binding="{Binding CheckIn, StringFormat={}{0:dd MMM yyyy}}" Width="120" />
+                                <DataGridTextColumn Header="Check-out" Binding="{Binding CheckOut, StringFormat={}{0:dd MMM yyyy}}" Width="120" />
+                                <DataGridTextColumn Header="Rooms" Binding="{Binding Rooms.Count}" Width="80" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTemplateColumn Header="Status" CellTemplate="{StaticResource ReservationStatusPill}" Width="130" SortMemberPath="Status" />
+                                <DataGridTextColumn Header="Total" Binding="{Binding TotalPrice, StringFormat={}{0:N2} MAD}" Width="140" ElementStyle="{StaticResource CellStrong}" />
                             </DataGrid.Columns>
                         </DataGrid>
+
+                        <DockPanel Grid.Row="3" Margin="4,14,0,0">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource IconButton}" Height="34" Width="34" Content="&#xE76B;" Command="{Binding PreviousReservationPageCommand}" />
+                                <Border Height="34" MinWidth="34" CornerRadius="9" Background="{StaticResource SoftBrush}" Margin="8,0" Padding="12,0">
+                                    <TextBlock Text="{Binding ReservationPage}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Border>
+                                <Button Style="{StaticResource IconButton}" Height="34" Width="34" Content="&#xE76C;" Command="{Binding NextReservationPageCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding ReservationPageInfo}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="INVENTORY" Style="{StaticResource NavSection}" />
+
+        <TabItem Header="Rooms" Tag="&#xE8A9;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+                    <TextBlock Text="Room catalog" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Every room in the riad, its floor, type and current state." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="4,0,0,12">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBox Style="{StaticResource SearchBox}" Tag="Search rooms" Width="200" Margin="0,0,10,0"
+                                         Text="{Binding RoomSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                <ComboBox ItemsSource="{Binding RoomSortOptions}" SelectedItem="{Binding RoomSort, Mode=TwoWay}" Width="110" Margin="0,0,10,0" ToolTip="Sort by" />
+                                <CheckBox Content="Desc" IsChecked="{Binding RoomSortDescending, Mode=TwoWay}" Margin="0,0,12,0" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8CB;" ToolTip="Apply sort" Command="{Binding ApplyRoomSortCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="All rooms" Style="{StaticResource CardTitle}" />
+                        </DockPanel>
+
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom, Mode=TwoWay}">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Room" Width="120" SortMemberPath="Number">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Style="{StaticResource IconTile}" Width="30" Height="30" CornerRadius="8">
+                                                    <TextBlock Text="&#xE8A9;" Style="{StaticResource Icon}" FontSize="12" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Number}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Type" Binding="{Binding RoomTypeName}" Width="*" />
+                                <DataGridTextColumn Header="Floor" Binding="{Binding Floor}" Width="70" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTextColumn Header="Guests" Binding="{Binding Capacity}" Width="80" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTemplateColumn Header="Status" CellTemplate="{StaticResource RoomStatusPill}" Width="130" SortMemberPath="Status" />
+                                <DataGridTextColumn Header="Per night" Binding="{Binding BasePrice, StringFormat={}{0:N2} MAD}" Width="130" ElementStyle="{StaticResource CellStrong}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <DockPanel Grid.Row="2" Margin="4,14,0,0">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource IconButton}" Height="34" Width="34" Content="&#xE76B;" Command="{Binding PreviousRoomPageCommand}" />
+                                <Border Height="34" MinWidth="34" CornerRadius="9" Background="{StaticResource SoftBrush}" Margin="8,0" Padding="12,0">
+                                    <TextBlock Text="{Binding RoomPage}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Border>
+                                <Button Style="{StaticResource IconButton}" Height="34" Width="34" Content="&#xE76C;" Command="{Binding NextRoomPageCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding RoomPageInfo}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Room details" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Click a room to edit it, or fill the form to add a new one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="90" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Room number" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewRoomNumber, UpdateSourceTrigger=PropertyChanged}" Tag="e.g. 204" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Floor" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewRoomFloor, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Room type" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding RoomTypes}" SelectedValue="{Binding NewRoomTypeId}" SelectedValuePath="Id" DisplayMemberPath="Name" Margin="0,0,0,14" />
+
+                        <TextBlock Text="Status" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding RoomStatusOptions}" SelectedItem="{Binding NewRoomStatus}" Margin="0,0,0,22" />
+
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="room-create" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                <TextBlock Text="Add room" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="room-update" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="room-delete" Margin="5,0,0,0" />
+                        </UniformGrid>
                     </StackPanel>
-                </ScrollViewer>
-            </TabItem>
+                </Border>
+            </Grid>
+        </TabItem>
 
-            <!-- Reservations Tab with Actions -->
-            <TabItem Header="Reservations">
-                <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+        <TabItem Header="Room types" Tag="&#xE8FD;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
 
-                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="Check-In" Command="{Binding CheckInCommand}" Margin="0,0,8,0" Padding="12,6" Background="#28a745" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                        <Button Content="Check-Out" Command="{Binding CheckOutCommand}" Margin="0,0,8,0" Padding="12,6" Background="#17a2b8" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                        <Button Content="Cancel Reservation" Command="{Binding CancelReservationCommand}" Margin="0,0,8,0" Padding="12,6" Background="#dc3545" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                        <Button Content="Download Voucher PDF" Command="{Binding DownloadVoucherCommand}" Margin="0,0,8,0" Padding="12,6" Background="#6c757d" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                        <Button Content="Export to Excel" Command="{Binding ExportReservationsCommand}" Padding="12,6" Background="#343a40" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                        <Button Content="Register Payment" Click="PaymentButton_Click" Padding="12,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                        <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="14,0,4,0" />
-                        <ComboBox ItemsSource="{Binding ReservationSortOptions}" SelectedItem="{Binding ReservationSort, Mode=TwoWay}" Width="110" />
-                        <CheckBox Content="Desc" IsChecked="{Binding ReservationSortDescending, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0" />
-                        <Button Content="Apply" Command="{Binding ApplyReservationSortCommand}" Padding="10,6" />
-                        <TextBlock Text="{Binding ReservationPageInfo}" VerticalAlignment="Center" Margin="14,0,6,0" />
-                        <Button Content="&lt;" Command="{Binding PreviousReservationPageCommand}" Padding="8,4" />
-                        <Button Content="&gt;" Command="{Binding NextReservationPageCommand}" Padding="8,4" Margin="4,0,0,0" />
-                    </WrapPanel>
+                <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+                    <TextBlock Text="Room types" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Categories shown on the website, with their price, capacity and photos." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
 
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Reservations}" SelectedItem="{Binding SelectedReservation, Mode=TwoWay}"
-                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="180" />
-                            <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*" />
-                            <DataGridTextColumn Header="Check-in" Binding="{Binding CheckIn}" Width="110" />
-                            <DataGridTextColumn Header="Check-out" Binding="{Binding CheckOut}" Width="110" />
-                            <DataGridTextColumn Header="Rooms" Binding="{Binding Rooms.Count}" Width="80" />
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" />
-                            <DataGridTextColumn Header="Total (MAD)" Binding="{Binding TotalPrice, StringFormat={}{0:0.00}}" Width="120" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </TabItem>
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="All room types" Style="{StaticResource CardTitle}" Margin="4,0,0,14" />
+                        <DataGrid ItemsSource="{Binding RoomTypes}" SelectedItem="{Binding SelectedRoomType, Mode=TwoWay}" RowHeight="58">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Name" Width="*" SortMemberPath="Name">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Guests" Binding="{Binding Capacity}" Width="80" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTextColumn Header="Photos" Binding="{Binding Images.Count}" Width="80" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTextColumn Header="Per night" Binding="{Binding BasePrice, StringFormat={}{0:N2} MAD}" Width="130" ElementStyle="{StaticResource CellStrong}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
 
-            <!-- Rooms Tab -->
-            <TabItem Header="Rooms">
-                <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Type details" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Click a type to edit it, or fill the form to add a new one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
 
-                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Number" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <TextBox Text="{Binding NewRoomNumber, UpdateSourceTrigger=PropertyChanged}" Width="90" Margin="0,0,10,0" />
-                        <TextBlock Text="Floor" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <TextBox Text="{Binding NewRoomFloor, UpdateSourceTrigger=PropertyChanged}" Width="50" Margin="0,0,10,0" />
-                        <TextBlock Text="Type" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <ComboBox ItemsSource="{Binding RoomTypes}" SelectedValue="{Binding NewRoomTypeId}"
-                                  SelectedValuePath="Id" DisplayMemberPath="Name" Width="130" Margin="0,0,10,0" />
-                        <TextBlock Text="Status" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <ComboBox ItemsSource="{Binding RoomStatusOptions}" SelectedItem="{Binding NewRoomStatus}" Width="120" Margin="0,0,10,0" />
-                        <TextBlock Text="Sort:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <ComboBox ItemsSource="{Binding RoomSortOptions}" SelectedItem="{Binding RoomSort, Mode=TwoWay}" Width="100" />
-                        <CheckBox Content="Desc" IsChecked="{Binding RoomSortDescending, Mode=TwoWay}" VerticalAlignment="Center" Margin="8,0" />
-                        <Button Content="Apply" Command="{Binding ApplyRoomSortCommand}" Padding="10,6" />
-                        <TextBlock Text="{Binding RoomPageInfo}" VerticalAlignment="Center" Margin="14,0,6,0" />
-                        <Button Content="&lt;" Command="{Binding PreviousRoomPageCommand}" Padding="8,4" />
-                        <Button Content="&gt;" Command="{Binding NextRoomPageCommand}" Padding="8,4" Margin="4,0,0,0" />
-                    </WrapPanel>
+                        <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding NewRoomTypeName, UpdateSourceTrigger=PropertyChanged}" Tag="e.g. Deluxe Suite" Margin="0,0,0,14" />
 
-                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="Add room" Command="{Binding CrudCommand}" CommandParameter="room-create" Padding="12,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" />
-                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="room-update" Padding="12,6" Margin="0,0,8,0" />
-                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="room-delete" Padding="12,6" />
-                    </WrapPanel>
+                        <TextBlock Text="Description" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource MultilineTextBox}" Text="{Binding NewRoomTypeDescription, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="Short description for guests" Margin="0,0,0,14" />
 
-                    <DataGrid Grid.Row="2" ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False" SelectionMode="Single">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="100" />
-                            <DataGridTextColumn Header="Type" Binding="{Binding RoomTypeName}" Width="*" />
-                            <DataGridTextColumn Header="Floor" Binding="{Binding Floor}" Width="80" />
-                            <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="90" />
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" />
-                            <DataGridTextColumn Header="Price / night" Binding="{Binding BasePrice, StringFormat={}{0:0.00}}" Width="130" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </TabItem>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Price / night (MAD)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewRoomTypePrice, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Max guests" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewRoomTypeCapacity, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
 
-            <!-- Room Types Tab -->
-            <TabItem Header="Room Types">
-                <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBox Text="{Binding NewRoomTypeName, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,8,0" />
-                        <TextBox Text="{Binding NewRoomTypeDescription, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,0" />
-                        <TextBox Text="{Binding NewRoomTypePrice, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0" />
-                        <TextBox Text="{Binding NewRoomTypeCapacity, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,8,0" />
-                        <TextBox Text="{Binding NewRoomTypeImageUrls, UpdateSourceTrigger=PropertyChanged}" Width="240" ToolTip="Comma-separated image URLs" />
-                    </WrapPanel>
-                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Content="Add type" Command="{Binding CrudCommand}" CommandParameter="roomtype-create" Padding="12,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" />
-                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="roomtype-update" Padding="12,6" Margin="0,0,8,0" />
-                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="roomtype-delete" Padding="12,6" />
-                    </WrapPanel>
-                    <DataGrid Grid.Row="2" ItemsSource="{Binding RoomTypes}" SelectedItem="{Binding SelectedRoomType, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="160" />
-                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" />
-                            <DataGridTextColumn Header="Price" Binding="{Binding BasePrice, StringFormat={}{0:0.00}}" Width="100" />
-                            <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="90" />
-                            <DataGridTextColumn Header="Images" Binding="{Binding Images.Count}" Width="80" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </TabItem>
+                        <TextBlock Text="Photo URLs" Style="{StaticResource FieldLabel}" />
+                        <TextBox Style="{StaticResource MultilineTextBox}" Text="{Binding NewRoomTypeImageUrls, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="Comma-separated image URLs" Margin="0,0,0,22" />
 
-            <!-- Customers Tab -->
-            <TabItem Header="Customers">
-                <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="roomtype-create" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                <TextBlock Text="Add type" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="roomtype-update" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="roomtype-delete" Margin="5,0,0,0" />
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </TabItem>
 
-                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBox Text="{Binding NewCustomerFirstName, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding NewCustomerLastName, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding NewCustomerEmail, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,6,0" />
-                        <Button Content="Add" Command="{Binding CrudCommand}" CommandParameter="customer-create" Padding="10,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,6,0" />
-                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="customer-update" Padding="10,6" Margin="0,0,6,0" />
-                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="customer-delete" Padding="10,6" Margin="0,0,6,0" />
-                        <Button Content="Export (Excel)" Command="{Binding ExportCustomersCommand}" Padding="10,6" />
-                    </WrapPanel>
+        <TabItem Header="PEOPLE" Style="{StaticResource NavSection}" />
 
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer, Mode=TwoWay}"
-                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="First Name" Binding="{Binding FirstName}" Width="160" />
-                            <DataGridTextColumn Header="Last Name" Binding="{Binding LastName}" Width="160" />
-                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*" />
-                            <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="160" />
-                            <DataGridTextColumn Header="Bookings Count" Binding="{Binding ReservationCount}" Width="130" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </TabItem>
+        <TabItem x:Name="CustomersTab" Header="Customers" Tag="&#xE716;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
 
-            <!-- Employees Tab -->
-            <TabItem Header="Employees">
-                <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBox Text="{Binding NewEmployeeFirstName, UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding NewEmployeeLastName, UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding NewEmployeeEmail, UpdateSourceTrigger=PropertyChanged}" Width="160" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding NewEmployeePosition, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,6,0" />
-                        <DatePicker SelectedDate="{Binding NewEmployeeHireDate}" Width="130" Margin="0,0,6,0" />
-                        <CheckBox Content="Active" IsChecked="{Binding NewEmployeeIsActive}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <Button Content="Add" Command="{Binding CrudCommand}" CommandParameter="employee-create" Padding="10,6" Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,6,0" />
-                        <Button Content="Update" Command="{Binding CrudCommand}" CommandParameter="employee-update" Padding="10,6" Margin="0,0,6,0" />
-                        <Button Content="Delete" Command="{Binding CrudCommand}" CommandParameter="employee-delete" Padding="10,6" />
-                    </WrapPanel>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee, Mode=TwoWay}"
-                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="First Name" Binding="{Binding FirstName}" Width="160" />
-                            <DataGridTextColumn Header="Last Name" Binding="{Binding LastName}" Width="160" />
-                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="*" />
-                            <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="180" />
-                            <DataGridTextColumn Header="Hire Date" Binding="{Binding HireDate}" Width="130" />
-                            <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="90" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </TabItem>
-
-            <!-- Users / Settings Tab -->
-            <TabItem Header="Users">
-                <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Border Grid.Row="0" Background="White" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Create user" FontSize="22" FontWeight="SemiBold" Foreground="#19191A" />
-                            <TextBlock Text="Admin, receptionist and customer accounts." FontSize="13" Foreground="#707079" Margin="0,4,0,14" />
-                            <WrapPanel Orientation="Horizontal">
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="First name" FontSize="12" Foreground="#707079" />
-                                    <TextBox Text="{Binding NewUserFirstName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Last name" FontSize="12" Foreground="#707079" />
-                                    <TextBox Text="{Binding NewUserLastName, UpdateSourceTrigger=PropertyChanged}" Width="120" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Email" FontSize="12" Foreground="#707079" />
-                                    <TextBox Text="{Binding NewUserEmail, UpdateSourceTrigger=PropertyChanged}" Width="190" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Phone" FontSize="12" Foreground="#707079" />
-                                    <TextBox Text="{Binding NewUserPhone, UpdateSourceTrigger=PropertyChanged}" Width="130" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Role" FontSize="12" Foreground="#707079" />
-                                    <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding NewUserRole}" Width="130" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Password" FontSize="12" Foreground="#707079" />
-                                    <PasswordBox x:Name="NewUserPasswordBox" Width="150" />
-                                </StackPanel>
-                                <Button Content="Create user" Click="CreateUser_Click" Padding="14,8" VerticalAlignment="Bottom"
-                                        Background="#DFA974" Foreground="White" BorderThickness="0" FontWeight="SemiBold" />
-                            </WrapPanel>
+                <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCustomersCommand}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                            <TextBlock Text="Export to Excel" Margin="8,0,0,0" />
                         </StackPanel>
-                    </Border>
-                </Grid>
-            </TabItem>
+                    </Button>
+                    <StackPanel>
+                        <TextBlock Text="Customers" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Guest profiles and how many times they booked with us." Style="{StaticResource PageSubtitle}" />
+                    </StackPanel>
+                </DockPanel>
 
-            <!-- Alerts Tab -->
-            <TabItem Header="Alerts">
-                <DataGrid ItemsSource="{Binding Alerts}" AutoGenerateColumns="False" IsReadOnly="True" Margin="12"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" CanUserAddRows="False">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="100" />
-                        <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="120" />
-                        <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="250" />
-                        <DataGridTextColumn Header="Details" Binding="{Binding Message}" Width="*" />
-                        <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="140" />
-                        <DataGridTextColumn Header="Date" Binding="{Binding CreatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="140" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </TabItem>
-        </TabControl>
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="4,0,0,12">
+                            <TextBox DockPanel.Dock="Right" Style="{StaticResource SearchBox}" Tag="Search name, email or phone" Width="260"
+                                     Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Style="{StaticResource CardTitle}">
+                                <Run Text="All customers" />
+                                <Run Text="{Binding Customers.Count, Mode=OneWay}" Foreground="{StaticResource SubtleBrush}" FontWeight="Normal" />
+                            </TextBlock>
+                        </DockPanel>
+                        <DataGrid ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer, Mode=TwoWay}" RowHeight="58">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Customer" CellTemplate="{StaticResource PersonCell}" Width="*" SortMemberPath="LastName" />
+                                <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="160" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTemplateColumn Header="Bookings" Width="110" SortMemberPath="ReservationCount">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Pill}" Background="{StaticResource InfoSoftBrush}">
+                                                <TextBlock Text="{Binding ReservationCount}" Style="{StaticResource PillText}" Foreground="{StaticResource InfoBrush}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
 
-        <Border Grid.Row="2" Background="#EDE7DD">
-            <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Margin="16,0" FontSize="11" Foreground="#6B6257" />
-        </Border>
-    </Grid>
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Customer details" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Click a customer to edit, or fill the form to add one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="First name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewCustomerFirstName, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Last name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewCustomerLastName, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Email" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding NewCustomerEmail, UpdateSourceTrigger=PropertyChanged}" Tag="name@example.com" Margin="0,0,0,14" />
+
+                        <TextBlock Text="Phone" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" Tag="+212 6 00 00 00 00" Margin="0,0,0,22" />
+
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="customer-create" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                <TextBlock Text="Add customer" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="customer-update" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="customer-delete" Margin="5,0,0,0" />
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="Employees" Tag="&#xE77B;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+                    <TextBlock Text="Employees" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Hotel staff, their position and whether they are still active." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="4,0,0,12">
+                            <TextBox DockPanel.Dock="Right" Style="{StaticResource SearchBox}" Tag="Search name, email or position" Width="260"
+                                     Text="{Binding EmployeeSearch, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Style="{StaticResource CardTitle}">
+                                <Run Text="Team" />
+                                <Run Text="{Binding Employees.Count, Mode=OneWay}" Foreground="{StaticResource SubtleBrush}" FontWeight="Normal" />
+                            </TextBlock>
+                        </DockPanel>
+                        <DataGrid ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee, Mode=TwoWay}" RowHeight="58">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Employee" CellTemplate="{StaticResource PersonCell}" Width="*" SortMemberPath="LastName" />
+                                <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="170" />
+                                <DataGridTextColumn Header="Hired" Binding="{Binding HireDate, StringFormat={}{0:dd MMM yyyy}}" Width="130" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTemplateColumn Header="Status" CellTemplate="{StaticResource ActivePill}" Width="110" SortMemberPath="IsActive" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Employee details" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Click an employee to edit, or fill the form to add one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="First name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewEmployeeFirstName, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Last name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewEmployeeLastName, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Email" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding NewEmployeeEmail, UpdateSourceTrigger=PropertyChanged}" Tag="name@riadnova.ma" Margin="0,0,0,14" />
+
+                        <TextBlock Text="Position" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding NewEmployeePosition, UpdateSourceTrigger=PropertyChanged}" Tag="e.g. Receptionist" Margin="0,0,0,14" />
+
+                        <TextBlock Text="Hire date" Style="{StaticResource FieldLabel}" />
+                        <DatePicker SelectedDate="{Binding NewEmployeeHireDate}" Margin="0,0,0,14" />
+
+                        <CheckBox Content="Active employee" IsChecked="{Binding NewEmployeeIsActive}" HorizontalAlignment="Left" Margin="0,0,0,22" />
+
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="employee-create" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                <TextBlock Text="Add employee" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="employee-update" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="employee-delete" Margin="5,0,0,0" />
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="SYSTEM" Style="{StaticResource NavSection}" />
+
+        <TabItem x:Name="AlertsTab" Header="Alerts" Tag="&#xE7BA;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,20">
+                    <TextBlock Text="Alerts" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Arrivals, departures and issues that need someone's attention." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Margin="4,0,0,14">
+                            <Run Text="Open alerts" />
+                            <Run Text="{Binding Alerts.Count, Mode=OneWay}" Foreground="{StaticResource SubtleBrush}" FontWeight="Normal" />
+                        </TextBlock>
+                        <DataGrid ItemsSource="{Binding Alerts}" RowHeight="60">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Severity" CellTemplate="{StaticResource SeverityPill}" Width="110" SortMemberPath="Severity" />
+                                <DataGridTemplateColumn Header="Alert" Width="*" SortMemberPath="Title">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="130" ElementStyle="{StaticResource CellMuted}" />
+                                <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="160" ElementStyle="{StaticResource CellStrong}" />
+                                <DataGridTextColumn Header="Date" Binding="{Binding CreatedAt, StringFormat='{}{0:dd MMM yyyy, HH:mm}'}" Width="160" ElementStyle="{StaticResource CellMuted}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="Settings" Tag="&#xE713;" Style="{StaticResource NavItem}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+                    <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Your account and access for the people who use the back-office." Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Border Style="{StaticResource Avatar}" Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding UserName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="20" />
+                        </Border>
+                        <TextBlock Text="{Binding UserName}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Margin="0,14,0,0" />
+                        <TextBlock Text="{Binding Role}" Style="{StaticResource MutedText}" Margin="0,2,0,16" />
+                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{StaticResource SuccessSoftBrush}">
+                                        <TextBlock Text="Active" Style="{StaticResource PillText}" Foreground="{StaticResource SuccessTextBrush}" />
+                                    </Border>
+                                    <TextBlock Text="Session" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding TodayText}" FontWeight="Medium" />
+                                    <TextBlock Text="Signed in" Foreground="{StaticResource MutedBrush}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource SecondaryButton}" Click="Logout_Click" Margin="0,20,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7E8;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Text="Sign out" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top" Padding="24">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,20">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="CreateUser_Click" VerticalAlignment="Top">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
+                                    <TextBlock Text="Create user" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel>
+                                <TextBlock Text="Create a user" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Add an admin, receptionist or customer account." Style="{StaticResource CardSubtitle}" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Margin="0,0,0,16">
+                                <TextBlock Text="First name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewUserFirstName, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,0,16">
+                                <TextBlock Text="Last name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewUserLastName, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Margin="0,0,0,16">
+                                <TextBlock Text="Email" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewUserEmail, UpdateSourceTrigger=PropertyChanged}" Tag="name@example.com" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,16">
+                                <TextBlock Text="Phone" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewUserPhone, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2">
+                                <TextBlock Text="Role" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding NewUserRole}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="2">
+                                <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+                                <PasswordBox x:Name="NewUserPasswordBox" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </TabItem>
+    </TabControl>
 </Window>
