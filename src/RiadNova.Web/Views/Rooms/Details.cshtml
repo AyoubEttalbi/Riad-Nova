@@ -26,13 +26,10 @@
         <div class="row">
             <div class="col-lg-8">
                 <div class="room-details-item">
-                    <img src="@cover" alt="@Model.Name">
+                    <img src="@cover" alt="@Model.Name" class="img-fluid">
                     <div class="rd-text">
                         <div class="rd-title">
                             <h3>@Model.Name</h3>
-                            <div class="rdt-right">
-                                <a asp-controller="Booking" asp-action="Create" asp-route-roomTypeId="@Model.Id">Booking Now</a>
-                            </div>
                         </div>
                         <h2>@Model.BasePrice.ToString("0") MAD<span>/Pernight</span></h2>
                         <table>
@@ -42,7 +39,6 @@
                                 <tr><td class="r-o">Description:</td><td>@Model.Description</td></tr>
                             </tbody>
                         </table>
-                        <p class="f-para">@Model.Description</p>
                         @if (Model.Images.Count > 1)
                         {
                             <div class="row mt-4">

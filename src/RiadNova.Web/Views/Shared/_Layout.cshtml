@@ -61,9 +61,7 @@
                 <div class="row">
                     <div class="col-lg-2">
                         <div class="logo">
-                            <a asp-controller="Home" asp-action="Index">
-                                <img src="~/img/logo.png" alt="Riad Nova">
-                            </a>
+                            <a asp-controller="Home" asp-action="Index" class="brand">Riad Nova<span>.</span></a>
                         </div>
                     </div>
                     <div class="col-lg-10">
@@ -93,13 +91,13 @@
                                 {
                                     <span class="mr-3">@User.Identity.Name</span>
                                     <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                        <button type="submit" class="primary-btn">Logout</button>
+                                        <button type="submit" class="primary-btn on-light">Logout</button>
                                     </form>
                                 }
                                 else
                                 {
-                                    <a asp-controller="Account" asp-action="Login" class="primary-btn mr-2">Login</a>
-                                    <a asp-controller="Account" asp-action="Register" class="primary-btn">Sign up</a>
+                                    <a asp-controller="Account" asp-action="Login" class="primary-btn on-light mr-2">Login</a>
+                                    <a asp-controller="Account" asp-action="Register" class="primary-btn on-light">Sign up</a>
                                 }
                             </div>
                         </div>
@@ -107,6 +105,29 @@
                 </div>
             </div>
         </div>
+        <div class="mobile-nav-toggle">
+            <button type="button" aria-expanded="false" aria-controls="mobileNav">&#9776; Menu</button>
+        </div>
+        <div class="mobile-nav" id="mobileNav">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <a asp-controller="Rooms" asp-action="Index">Rooms</a>
+            <a href="/#about">About Us</a>
+            <a asp-controller="Booking" asp-action="Create">Booking</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="MyReservations" asp-action="Index">My reservations</a>
+                <div class="mobile-user">@User.Identity.Name</div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit">Logout</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login">Login</a>
+                <a asp-controller="Account" asp-action="Register">Sign up</a>
+            }
+        </div>
+        <div class="mobile-nav-backdrop"></div>
     </header>
 
     @if (TempData["Success"] is string success)
@@ -129,9 +150,7 @@
                     <div class="col-lg-4">
                         <div class="ft-about">
                             <div class="logo">
-                                <a asp-controller="Home" asp-action="Index">
-                                    <img src="~/img/footer-logo.png" alt="Riad Nova">
-                                </a>
+                                <a asp-controller="Home" asp-action="Index" class="brand">Riad Nova<span>.</span></a>
                             </div>
                             <p>A traditional riad in Marrakech with modern comfort.</p>
                             <div class="fa-social">
@@ -203,6 +222,7 @@
     <script src="~/js/jquery.slicknav.js"></script>
     <script src="~/js/owl.carousel.min.js"></script>
     <script src="~/js/main.js"></script>
+    <script src="~/js/custom.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

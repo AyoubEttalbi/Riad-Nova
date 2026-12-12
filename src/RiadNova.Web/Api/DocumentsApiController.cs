@@ -21,7 +21,7 @@ public class DocumentsApiController(IReservationService reservationService, IPdf
     public async Task<IActionResult> ReservationQr(Guid id, [FromServices] IQrCodeService qrCodeService)
     {
         var reservation = await reservationService.GetByIdAsync(id);
-        var content = $"RIADNOVA|{reservation.Reference}|{reservation.CheckIn:yyyy-MM-dd}|{reservation.CheckOut:yyyy-MM-dd}";
+        var content = $"RIADNOVA|{reservation.Reference}|{reservation.CheckIn:yyyy-MM-dd}|{reservation.CheckOut:yyyy-MM-dd}|{reservation.TotalPrice:0.00}";
         return File(qrCodeService.GeneratePng(content, 12), "image/png");
     }
 }

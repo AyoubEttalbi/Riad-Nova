@@ -62,3 +62,160 @@
 .booking-summary strong {
     color: #e09f3e;
 }
+
+.primary-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.primary-btn.on-light {
+    color: #292929;
+}
+
+.brand {
+    font-family: "Lora", serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #292929;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+}
+
+.brand span {
+    color: #dfa974;
+}
+
+.footer-section .brand {
+    color: #ffffff;
+    font-size: 28px;
+}
+
+.contact-form input {
+    color: #292929;
+}
+
+.contact-form input::placeholder {
+    color: #aaaab3;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    z-index: 2;
+}
+
+input[type="date"]::-moz-calendar-picker-indicator {
+    opacity: 0;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+}
+
+.check-date i {
+    pointer-events: none;
+}
+
+.date-field {
+    position: relative;
+}
+
+.date-field i {
+    color: #dfa974;
+    pointer-events: none;
+    position: absolute;
+    right: 16px;
+    bottom: 42px;
+}
+
+button.primary-btn:after {
+    content: none;
+}
+
+.room-details-item img {
+    width: 100%;
+}
+
+.blog-item .bi-text h4 a,
+.blog-item .bi-text .b-tag {
+    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.75);
+}
+
+.mobile-nav-backdrop {
+    display: none;
+}
+
+.mobile-nav-toggle {
+    display: none;
+    padding: 10px 15px 0;
+}
+
+.mobile-nav-toggle button {
+    background: #dfa974;
+    border: 0;
+    color: #ffffff;
+    font-family: "Cabin", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 10px 16px;
+    text-transform: uppercase;
+}
+
+.mobile-nav {
+    display: none;
+    background: #ffffff;
+    padding: 10px 15px 16px;
+}
+
+.mobile-nav a,
+.mobile-nav button {
+    background: transparent;
+    border: 0;
+    color: #292929;
+    display: block;
+    font-family: "Cabin", sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    padding: 10px 0;
+    text-align: left;
+    text-transform: uppercase;
+    width: 100%;
+}
+
+.mobile-nav .mobile-user {
+    color: #707079;
+    font-size: 13px;
+    padding: 10px 0 0;
+}
+
+@media (max-width: 991.98px) {
+    .mobile-nav-toggle {
+        display: block;
+    }
+
+    .mobile-nav.open {
+        display: block;
+        position: relative;
+        z-index: 999;
+    }
+
+    .mobile-nav-backdrop.show {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.35);
+        z-index: 998;
+    }
+
+    .mainmenu,
+    .nav-right {
+        display: none !important;
+    }
+}

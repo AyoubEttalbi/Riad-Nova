@@ -37,12 +37,20 @@ public class AccountController(
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);
 
+        var user = await userManager.FindByEmailAsync(model.Email);
+        if (user is not null)
+        {
+            var roles = await userManager.GetRolesAsync(user);
+            if (roles.Contains(UserRoles.Admin) || roles.Contains(UserRoles.Receptionist))
+                return RedirectToAction("Index", "Home");
+        }
+
         return RedirectToAction("Index", "MyReservations");
     }
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Register() => View(new RegisterViewModel());
+    public IActionResult Register(string? email = null) => View(new RegisterViewModel { Email = email ?? string.Empty });
 
     [HttpPost]
     [AllowAnonymous]
