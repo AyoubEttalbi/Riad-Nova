@@ -1,7 +1,6 @@
 @model IReadOnlyList<ReservationDto>
 @{
     ViewData["Title"] = "My reservations";
-    var fallback = "/img/room/room-5.jpg";
 }
 
 <div class="breadcrumb-section">
@@ -24,7 +23,7 @@
     <div class="container">
         <div class="row mb-4">
             <div class="col-lg-12">
-                <a asp-controller="Booking" asp-action="Create" class="primary-btn">New reservation</a>
+                <a asp-controller="Booking" asp-action="Create" class="primary-btn on-light">New reservation</a>
             </div>
         </div>
         @if (Model.Count == 0)
@@ -37,9 +36,15 @@
         <div class="row">
             @foreach (var reservation in Model)
             {
-                var roomImage = reservation.Rooms.Count == 0
-                    ? fallback
-                    : $"/img/room/room-{(reservation.Rooms.First().RoomNumber[0] - '0') % 6 + 1}.jpg";
+                var roomNumber = reservation.Rooms.FirstOrDefault()?.RoomNumber;
+                var floor = roomNumber is { Length: > 0 } && char.IsDigit(roomNumber[0]) ? roomNumber[0] - '0' : 0;
+                var roomImage = floor switch
+                {
+                    2 => "/img/room/room-2.jpg",
+                    3 => "/img/room/room-3.jpg",
+                    4 => "/img/room/room-4.jpg",
+                    _ => "/img/room/room-1.jpg"
+                };
                 <div class="col-lg-6 mb-5">
                     <div class="room-item">
                         <img src="@roomImage" alt="Reservation @reservation.Reference">
@@ -51,15 +56,15 @@
                                     <tr><td class="r-o">Check-in:</td><td>@reservation.CheckIn.ToString("dd/MM/yyyy")</td></tr>
                                     <tr><td class="r-o">Check-out:</td><td>@reservation.CheckOut.ToString("dd/MM/yyyy")</td></tr>
                                     <tr><td class="r-o">Rooms:</td><td>@string.Join(", ", reservation.Rooms.Select(room => room.RoomNumber))</td></tr>
-                                    <tr><td class="r-o">Status:</td><td>@reservation.Status</td></tr>
+                                    <tr><td class="r-o">Status:</td><td>@(reservation.Status switch { ReservationStatus.CheckedIn => "Checked in", ReservationStatus.CheckedOut => "Checked out", _ => reservation.Status.ToString() })</td></tr>
                                 </tbody>
                             </table>
-                            <a asp-action="Details" asp-route-id="@reservation.Id" class="primary-btn">Details</a>
-                            <a asp-action="Pdf" asp-route-id="@reservation.Id" class="primary-btn ml-2">PDF</a>
+                            <a asp-action="Details" asp-route-id="@reservation.Id" class="primary-btn on-light">Details</a>
+                            <a asp-action="Pdf" asp-route-id="@reservation.Id" class="primary-btn on-light ml-2">PDF</a>
                             @if (reservation.Status is ReservationStatus.Pending or ReservationStatus.Confirmed)
                             {
                                 <form asp-action="Cancel" asp-route-id="@reservation.Id" method="post" class="d-inline">
-                                    <button type="submit" class="primary-btn ml-2">Cancel</button>
+                                    <button type="submit" class="primary-btn on-light ml-2">Cancel</button>
                                 </form>
                             }
                         </div>

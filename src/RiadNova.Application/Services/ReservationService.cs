@@ -116,7 +116,7 @@ public class ReservationService(IAppDbContext db, IEmailQueue emailQueue, ILogge
             throw new BusinessRuleException("One or more selected rooms do not exist.");
 
         var unavailableRooms = rooms
-            .Where(room => room.Status is RoomStatus.Maintenance or RoomStatus.Cleaning)
+            .Where(room => room.Status is RoomStatus.Maintenance or RoomStatus.Cleaning or RoomStatus.Occupied)
             .Select(room => room.Number)
             .ToList();
         if (unavailableRooms.Count > 0)
@@ -129,7 +129,8 @@ public class ReservationService(IAppDbContext db, IEmailQueue emailQueue, ILogge
             var bookableRoomIds = await db.Rooms
                 .Where(room => roomIds.Contains(room.Id)
                     && room.Status != RoomStatus.Maintenance
-                    && room.Status != RoomStatus.Cleaning)
+                    && room.Status != RoomStatus.Cleaning
+                    && room.Status != RoomStatus.Occupied)
                 .Select(room => room.Id)
                 .ToListAsync(ct);
             if (bookableRoomIds.Count != roomIds.Count)

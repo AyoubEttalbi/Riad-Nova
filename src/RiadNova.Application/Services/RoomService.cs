@@ -60,7 +60,7 @@ public class RoomService(IAppDbContext db) : IRoomService
 
         var query = db.Rooms.AsNoTracking()
             .Include(room => room.RoomType)
-            .Where(room => room.Status != RoomStatus.Maintenance)
+            .Where(room => room.Status == RoomStatus.Available)
             .Where(room => !room.Reservations.Any(link =>
                 link.Reservation.Status != ReservationStatus.Cancelled &&
                 link.Reservation.CheckIn < checkOut &&

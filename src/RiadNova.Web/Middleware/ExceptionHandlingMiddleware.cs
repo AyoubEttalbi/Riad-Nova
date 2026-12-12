@@ -72,7 +72,6 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
             return;
         }
 
-        context.Response.ContentType = "text/plain";
-        await context.Response.WriteAsync(detail);
+        context.Response.Redirect("/Home/Error");
     }
 }

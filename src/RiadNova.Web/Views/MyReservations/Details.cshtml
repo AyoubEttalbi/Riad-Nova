@@ -25,11 +25,11 @@
         <div class="row">
             <div class="col-lg-8">
                 <div class="room-details-item">
-                    <img src="~/img/room/room-details.jpg" alt="Reservation @Model.Reference">
+                    <img src="~/img/room/room-details.jpg" alt="Reservation @Model.Reference" class="img-fluid">
                     <div class="rd-text">
                         <div class="rd-title">
                             <h3>Reservation @Model.Reference</h3>
-                            <div class="rdt-right"><span>@Model.Status</span></div>
+                            <div class="rdt-right"><span>@(Model.Status switch { ReservationStatus.CheckedIn => "Checked in", ReservationStatus.CheckedOut => "Checked out", _ => Model.Status.ToString() })</span></div>
                         </div>
                         <h2>@Model.TotalPrice.ToString("0") MAD<span>/Total</span></h2>
                         <table>
@@ -53,14 +53,14 @@
                 <div class="room-booking">
                     <h3>Voucher</h3>
                     <p>Your reservation voucher includes a QR code for the reception desk.</p>
-                    <a asp-action="Pdf" asp-route-id="@Model.Id" class="primary-btn">Download PDF</a>
+                    <a asp-action="Pdf" asp-route-id="@Model.Id" class="primary-btn on-light">Download PDF</a>
                     @if (Model.Status is ReservationStatus.Pending or ReservationStatus.Confirmed)
                     {
                         <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mt-3">
-                            <button type="submit" class="primary-btn">Cancel reservation</button>
+                            <button type="submit" class="primary-btn on-light">Cancel reservation</button>
                         </form>
                     }
-                    <a asp-action="Index" class="d-block mt-3">Back to my reservations</a>
+                    <a asp-action="Index" class="primary-btn on-light d-block mt-3">Back to my reservations</a>
                 </div>
             </div>
         </div>

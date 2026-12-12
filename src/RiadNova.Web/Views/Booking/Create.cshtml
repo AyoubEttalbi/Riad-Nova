@@ -48,12 +48,18 @@
                 <form asp-action="Create" method="get" class="contact-form mb-5">
                     <div class="row">
                         <div class="col-lg-6">
-                            <label asp-for="CheckIn" class="field-label">Check-in</label>
-                            <input asp-for="CheckIn" type="date" asp-format="{0:yyyy-MM-dd}">
+                            <div class="date-field">
+                                <label asp-for="CheckIn" class="field-label">Check-in</label>
+                                <input asp-for="CheckIn" type="date" asp-format="{0:yyyy-MM-dd}">
+                                <i class="icon_calendar"></i>
+                            </div>
                         </div>
                         <div class="col-lg-6">
-                            <label asp-for="CheckOut" class="field-label">Check-out</label>
-                            <input asp-for="CheckOut" type="date" asp-format="{0:yyyy-MM-dd}">
+                            <div class="date-field">
+                                <label asp-for="CheckOut" class="field-label">Check-out</label>
+                                <input asp-for="CheckOut" type="date" asp-format="{0:yyyy-MM-dd}">
+                                <i class="icon_calendar"></i>
+                            </div>
                         </div>
                         @if (!string.IsNullOrWhiteSpace(roomTypeId))
                         {
@@ -69,6 +75,10 @@
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                     <input type="hidden" asp-for="CheckIn">
                     <input type="hidden" asp-for="CheckOut">
+                    @if (!string.IsNullOrWhiteSpace(roomTypeId))
+                    {
+                        <input type="hidden" name="roomTypeId" value="@roomTypeId">
+                    }
 
                     @if (Model.AvailableRooms.Count == 0)
                     {
@@ -103,10 +113,11 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            const checkIn = new Date("@Model.CheckIn.ToString("yyyy-MM-dd")");
-            const checkOut = new Date("@Model.CheckOut.ToString("yyyy-MM-dd")");
-            const utc = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-            const nights = Math.max(1, Math.round((utc(checkOut) - utc(checkIn)) / 86400000));
+            const utc = value => {
+                const parts = value.split("-").map(Number);
+                return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+            };
+            const nights = Math.max(0, Math.round((utc("@Model.CheckOut.ToString("yyyy-MM-dd")") - utc("@Model.CheckIn.ToString("yyyy-MM-dd")")) / 86400000));
             const checkboxes = document.querySelectorAll(".room-checkbox");
             const totalSpan = document.getElementById("estimatedTotal");
 

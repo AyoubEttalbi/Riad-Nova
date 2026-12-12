@@ -31,9 +31,9 @@ public class ExportsApiController(
     }
 
     [HttpPost("customers/import")]
-    public async Task<IActionResult> ImportCustomers([FromQuery] string format, IFormFile file)
+    public async Task<IActionResult> ImportCustomers([FromQuery] string format = "csv", IFormFile? file = null)
     {
-        if (file.Length == 0)
+        if (file is null || file.Length == 0)
             return BadRequest(new { message = "The uploaded file is empty." });
 
         await using var stream = file.OpenReadStream();

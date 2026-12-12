@@ -41,12 +41,12 @@ public class BookingController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(BookingViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Create(BookingViewModel model, Guid? roomTypeId, CancellationToken ct)
     {
         if (!ModelState.IsValid || model.CheckOut <= model.CheckIn)
         {
             ModelState.AddModelError(string.Empty, "Please provide valid dates (check-out after check-in).");
-            await LoadAvailabilityAsync(model, ct);
+            await LoadAvailabilityAsync(model, roomTypeId, ct);
             return View(model);
         }
 
@@ -60,7 +60,7 @@ public class BookingController(
         if (model.SelectedRoomIds.Count == 0)
         {
             ModelState.AddModelError(string.Empty, "Please select at least one room.");
-            await LoadAvailabilityAsync(model, ct);
+            await LoadAvailabilityAsync(model, roomTypeId, ct);
             return View(model);
         }
 
@@ -78,17 +78,17 @@ public class BookingController(
         catch (BusinessRuleException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            await LoadAvailabilityAsync(model, ct);
+            await LoadAvailabilityAsync(model, roomTypeId, ct);
             return View(model);
         }
     }
 
-    private async Task LoadAvailabilityAsync(BookingViewModel model, CancellationToken ct)
+    private async Task LoadAvailabilityAsync(BookingViewModel model, Guid? roomTypeId, CancellationToken ct)
     {
         model.Searched = true;
         try
         {
-            model.AvailableRooms = await roomService.GetAvailableAsync(model.CheckIn, model.CheckOut, ct: ct);
+            model.AvailableRooms = await roomService.GetAvailableAsync(model.CheckIn, model.CheckOut, roomTypeId, ct);
         }
         catch (BusinessRuleException)
         {
