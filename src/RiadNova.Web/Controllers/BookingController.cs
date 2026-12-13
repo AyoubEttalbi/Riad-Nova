@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using RiadNova.Application.Common.Exceptions;
@@ -12,6 +12,7 @@ namespace RiadNova.Web.Controllers;
 [Authorize]
 public class BookingController(
     IRoomService roomService,
+    IRoomTypeService roomTypeService,
     IReservationService reservationService,
     ICustomerService customerService,
     UserManager<ApplicationUser> userManager) : Controller
@@ -36,6 +37,7 @@ public class BookingController(
             ModelState.AddModelError(string.Empty, ex.Message);
         }
 
+        await LoadRoomTypesAsync(model, ct);
         return View(model);
     }
 
@@ -94,6 +96,14 @@ public class BookingController(
         {
             model.AvailableRooms = [];
         }
+
+        await LoadRoomTypesAsync(model, ct);
+    }
+
+    private async Task LoadRoomTypesAsync(BookingViewModel model, CancellationToken ct)
+    {
+        var types = await roomTypeService.GetAllAsync(ct: ct);
+        model.RoomTypes = types.ToDictionary(type => type.Id);
     }
 
     private async Task<CustomerDto?> GetCurrentCustomerAsync()

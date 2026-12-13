@@ -43,6 +43,8 @@ services:
       Jwt__Secret: ${JWT_SECRET}
       Email__Host: mailpit
       Email__Port: "1025"
+      Email__BrevoApiKey: ${BREVO_API_KEY:-}
+      Email__SenderEmail: ${EMAIL_SENDER:-no-reply@riadnova.ma}
     ports:
       - "5080:8080"
     depends_on:

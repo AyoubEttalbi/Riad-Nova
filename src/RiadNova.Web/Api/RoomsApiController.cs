@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RiadNova.Application.Common;
 using RiadNova.Application.DTOs;
@@ -27,6 +27,7 @@ public class RoomsApiController(IRoomService roomService) : ControllerBase
         => roomService.GetAvailableAsync(checkIn, checkOut, roomTypeId);
 
     [HttpPost]
+    [Authorize(Policy = "AdminOnly")]
     public async Task<ActionResult<RoomDto>> Create([FromBody] SaveRoomRequest request)
     {
         var room = await roomService.CreateAsync(request);
@@ -34,8 +35,21 @@ public class RoomsApiController(IRoomService roomService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public Task<RoomDto> Update(Guid id, [FromBody] SaveRoomRequest request)
-        => roomService.UpdateAsync(id, request);
+    public async Task<ActionResult<RoomDto>> Update(Guid id, [FromBody] SaveRoomRequest request)
+    {
+        if (!User.IsInRole(UserRoles.Admin))
+        {
+            var current = await roomService.GetByIdAsync(id);
+            var onlyStatusChanged = current.Number == request.Number
+                && current.Floor == request.Floor
+                && current.RoomTypeId == request.RoomTypeId;
+            if (!onlyStatusChanged)
+                return Problem(statusCode: StatusCodes.Status403Forbidden,
+                    detail: "Receptionists can only change a room's status.");
+        }
+
+        return await roomService.UpdateAsync(id, request);
+    }
 
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = "AdminOnly")]

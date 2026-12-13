@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RiadNova.Application.Common;
 using RiadNova.Application.Common.Exceptions;
 using RiadNova.Application.DTOs;
@@ -20,8 +20,8 @@ public class RoomService(IAppDbContext db) : IRoomService
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var search = filter.Search.Trim();
-            query = query.Where(room => room.Number.Contains(search));
+            var search = filter.Search.Trim().ToLower();
+            query = query.Where(room => room.Number.ToLower().Contains(search));
         }
 
         if (filter.RoomTypeId is not null)

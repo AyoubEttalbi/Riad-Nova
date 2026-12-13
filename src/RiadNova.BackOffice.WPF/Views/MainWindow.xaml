@@ -5,9 +5,14 @@
         Title="Riad Nova - Back-office"
         Height="900" Width="1440" MinHeight="720" MinWidth="1180"
         WindowStartupLocation="CenterScreen"
-        Style="{StaticResource WindowStyle}">
+        Style="{StaticResource WindowStyle}"
+        Icon="/Assets/app.ico">
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding NewFormCommand}" CommandParameter="all" />
+    </Window.InputBindings>
     <Window.Resources>
         <c:InitialsConverter x:Key="Initials" />
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <c:NameToBrushConverter x:Key="NameBrush" />
 
         <Style x:Key="WhenLoading" TargetType="TextBlock">
@@ -131,10 +136,7 @@
                         <DockPanel>
                             <Border DockPanel.Dock="Top" Height="76" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource InkBrush}">
-                                        <TextBlock Text="RN" Foreground="White" FontWeight="Bold" FontSize="13"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
+                                    <Image Source="/Assets/logo.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" />
                                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Riad Nova" FontWeight="SemiBold" FontSize="14.5" Foreground="{StaticResource InkBrush}" />
                                         <TextBlock Text="Hotel back-office" FontSize="12" Foreground="{StaticResource MutedBrush}" />
@@ -210,7 +212,7 @@
                                         </Border>
                                     </Grid>
                                     <Button Style="{StaticResource IconButton}" Content="&#xE72C;" ToolTip="Refresh data" Command="{Binding RefreshCommand}" Margin="0,0,10,0" />
-                                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding ExportReservationsCommand}">
+                                    <Button Style="{StaticResource SecondaryButton}" Click="Export_Click" Tag="reservations" ToolTip="Export reservations to Excel or CSV">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
                                             <TextBlock Text="Export data" Margin="8,0,0,0" />
@@ -521,10 +523,10 @@
 
                 <DockPanel Margin="0,0,0,20">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding ExportReservationsCommand}" Margin="0,0,10,0">
+                        <Button Style="{StaticResource SecondaryButton}" Click="Export_Click" Tag="reservations" ToolTip="Export reservations to Excel or CSV" Margin="0,0,10,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
-                                <TextBlock Text="Export to Excel" Margin="8,0,0,0" />
+                                <TextBlock Text="Export..." Margin="8,0,0,0" />
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource PrimaryButton}" Click="PaymentButton_Click">
@@ -552,7 +554,7 @@
                         <DockPanel Margin="4,0,0,12">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <TextBox Style="{StaticResource SearchBox}" Tag="Search reference, guest or status" Width="270" Margin="0,0,10,0"
-                                         Text="{Binding ReservationSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding ReservationSearch, UpdateSourceTrigger=PropertyChanged, Delay=400}" />
                                 <ComboBox ItemsSource="{Binding ReservationSortOptions}" SelectedItem="{Binding ReservationSort, Mode=TwoWay}" Width="130" Margin="0,0,10,0" ToolTip="Sort by" />
                                 <CheckBox Content="Desc" IsChecked="{Binding ReservationSortDescending, Mode=TwoWay}" Margin="0,0,12,0" />
                                 <Button Style="{StaticResource SecondaryButton}" Command="{Binding ApplyReservationSortCommand}">
@@ -660,7 +662,7 @@
                         <DockPanel Margin="4,0,0,12">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <TextBox Style="{StaticResource SearchBox}" Tag="Search rooms" Width="200" Margin="0,0,10,0"
-                                         Text="{Binding RoomSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                         Text="{Binding RoomSearch, UpdateSourceTrigger=PropertyChanged, Delay=400}" />
                                 <ComboBox ItemsSource="{Binding RoomSortOptions}" SelectedItem="{Binding RoomSort, Mode=TwoWay}" Width="110" Margin="0,0,10,0" ToolTip="Sort by" />
                                 <CheckBox Content="Desc" IsChecked="{Binding RoomSortDescending, Mode=TwoWay}" Margin="0,0,12,0" />
                                 <Button Style="{StaticResource IconButton}" Content="&#xE8CB;" ToolTip="Apply sort" Command="{Binding ApplyRoomSortCommand}" />
@@ -705,7 +707,16 @@
 
                 <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="Room details" Style="{StaticResource CardTitle}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="30" Padding="10,0" VerticalAlignment="Top"
+                                    Command="{Binding NewFormCommand}" CommandParameter="room" ToolTip="Clear the form to add a new one (Esc)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource PrimaryBrush}" />
+                                    <TextBlock Text="New" Margin="6,0,0,0" Foreground="{StaticResource PrimaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding RoomFormTitle}" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                         <TextBlock Text="Click a room to edit it, or fill the form to add a new one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
 
                         <Grid Margin="0,0,0,14">
@@ -716,36 +727,41 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Room number" Style="{StaticResource FieldLabel}" />
-                                <TextBox Text="{Binding NewRoomNumber, UpdateSourceTrigger=PropertyChanged}" Tag="e.g. 204" />
+                                <TextBox Text="{Binding NewRoomNumber, UpdateSourceTrigger=PropertyChanged}" Tag="e.g. 204" IsEnabled="{Binding IsAdmin}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Floor" Style="{StaticResource FieldLabel}" />
-                                <TextBox Text="{Binding NewRoomFloor, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Text="{Binding NewRoomFloor, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsAdmin}" />
                             </StackPanel>
                         </Grid>
 
                         <TextBlock Text="Room type" Style="{StaticResource FieldLabel}" />
-                        <ComboBox ItemsSource="{Binding RoomTypes}" SelectedValue="{Binding NewRoomTypeId}" SelectedValuePath="Id" DisplayMemberPath="Name" Margin="0,0,0,14" />
+                        <ComboBox ItemsSource="{Binding RoomTypes}" SelectedValue="{Binding NewRoomTypeId}" SelectedValuePath="Id" DisplayMemberPath="Name" Margin="0,0,0,14" IsEnabled="{Binding IsAdmin}" />
 
                         <TextBlock Text="Status" Style="{StaticResource FieldLabel}" />
                         <ComboBox ItemsSource="{Binding RoomStatusOptions}" SelectedItem="{Binding NewRoomStatus}" Margin="0,0,0,22" />
+                        <Border Background="{StaticResource InfoSoftBrush}" CornerRadius="10" Padding="12,9" Margin="0,-8,0,18"
+                                Visibility="{Binding IsReceptionist, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="As a receptionist you can change a room's status (for example to Cleaning). Adding or removing rooms is for admins."
+                                       TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource InfoBrush}" />
+                        </Border>
 
-                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="room-create" Margin="0,0,0,10">
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="room-create" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="White" />
                                 <TextBlock Text="Add room" Margin="8,0,0,0" />
                             </StackPanel>
                         </Button>
                         <UniformGrid Columns="2">
-                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="room-update" Margin="0,0,5,0" />
-                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="room-delete" Margin="5,0,0,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="room-update" IsEnabled="{Binding IsRoomSelected}" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="room-delete" IsEnabled="{Binding IsRoomSelected}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}" Margin="5,0,0,0" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
             </Grid>
         </TabItem>
 
-        <TabItem Header="Room types" Tag="&#xE8FD;" Style="{StaticResource NavItem}">
+        <TabItem Header="Room types" Tag="&#xE8FD;" Style="{StaticResource NavItem}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -787,7 +803,16 @@
 
                 <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="Type details" Style="{StaticResource CardTitle}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="30" Padding="10,0" VerticalAlignment="Top"
+                                    Command="{Binding NewFormCommand}" CommandParameter="roomtype" ToolTip="Clear the form to add a new one (Esc)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource PrimaryBrush}" />
+                                    <TextBlock Text="New" Margin="6,0,0,0" Foreground="{StaticResource PrimaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding RoomTypeFormTitle}" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                         <TextBlock Text="Click a type to edit it, or fill the form to add a new one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
 
                         <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
@@ -813,9 +838,32 @@
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Text="Photo URLs" Style="{StaticResource FieldLabel}" />
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Click="ChoosePhotos_Click"
+                                    ToolTip="Pick photos from this PC; they are uploaded to the server">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE898;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                    <TextBlock Text="Choose photos..." Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="Photos" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding RoomTypePhotoPreviews}" Margin="0,0,0,8">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="66" Height="50" CornerRadius="8" Margin="0,0,6,6" ClipToBounds="True" Background="{StaticResource SoftBrush}">
+                                        <Image Source="{Binding}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <TextBox Style="{StaticResource MultilineTextBox}" Text="{Binding NewRoomTypeImageUrls, UpdateSourceTrigger=PropertyChanged}"
-                                 Tag="Comma-separated image URLs" Margin="0,0,0,22" />
+                                 Tag="Image URLs, comma separated (or use Choose photos)" Margin="0,0,0,22" />
 
                         <Button Style="{StaticResource PrimaryButton}" Command="{Binding CrudCommand}" CommandParameter="roomtype-create" Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal">
@@ -824,8 +872,8 @@
                             </StackPanel>
                         </Button>
                         <UniformGrid Columns="2">
-                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="roomtype-update" Margin="0,0,5,0" />
-                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="roomtype-delete" Margin="5,0,0,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="roomtype-update" IsEnabled="{Binding IsRoomTypeSelected}" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="roomtype-delete" IsEnabled="{Binding IsRoomTypeSelected}" Margin="5,0,0,0" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
@@ -847,10 +895,18 @@
                 </Grid.ColumnDefinitions>
 
                 <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCustomersCommand}" VerticalAlignment="Center">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="Export_Click" Tag="customers" ToolTip="Export customers to Excel or CSV" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
-                            <TextBlock Text="Export to Excel" Margin="8,0,0,0" />
+                            <TextBlock Text="Export..." Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="ImportCustomers_Click" VerticalAlignment="Center" Margin="0,0,10,0"
+                            Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"
+                            ToolTip="Import customers from an Excel (.xlsx) or CSV file with FirstName, LastName, Email and Phone columns">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8B5;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                            <TextBlock Text="Import..." Margin="8,0,0,0" />
                         </StackPanel>
                     </Button>
                     <StackPanel>
@@ -863,7 +919,7 @@
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="4,0,0,12">
                             <TextBox DockPanel.Dock="Right" Style="{StaticResource SearchBox}" Tag="Search name, email or phone" Width="260"
-                                     Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged, Delay=400}" />
                             <TextBlock Style="{StaticResource CardTitle}">
                                 <Run Text="All customers" />
                                 <Run Text="{Binding Customers.Count, Mode=OneWay}" Foreground="{StaticResource SubtleBrush}" FontWeight="Normal" />
@@ -889,7 +945,16 @@
 
                 <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="Customer details" Style="{StaticResource CardTitle}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="30" Padding="10,0" VerticalAlignment="Top"
+                                    Command="{Binding NewFormCommand}" CommandParameter="customer" ToolTip="Clear the form to add a new one (Esc)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource PrimaryBrush}" />
+                                    <TextBlock Text="New" Margin="6,0,0,0" Foreground="{StaticResource PrimaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding CustomerFormTitle}" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                         <TextBlock Text="Click a customer to edit, or fill the form to add one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
 
                         <Grid Margin="0,0,0,14">
@@ -921,15 +986,15 @@
                             </StackPanel>
                         </Button>
                         <UniformGrid Columns="2">
-                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="customer-update" Margin="0,0,5,0" />
-                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="customer-delete" Margin="5,0,0,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="customer-update" IsEnabled="{Binding IsCustomerSelected}" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="customer-delete" IsEnabled="{Binding IsCustomerSelected}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}" Margin="5,0,0,0" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
             </Grid>
         </TabItem>
 
-        <TabItem Header="Employees" Tag="&#xE77B;" Style="{StaticResource NavItem}">
+        <TabItem Header="Employees" Tag="&#xE77B;" Style="{StaticResource NavItem}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -950,7 +1015,7 @@
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="4,0,0,12">
                             <TextBox DockPanel.Dock="Right" Style="{StaticResource SearchBox}" Tag="Search name, email or position" Width="260"
-                                     Text="{Binding EmployeeSearch, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding EmployeeSearch, UpdateSourceTrigger=PropertyChanged, Delay=400}" />
                             <TextBlock Style="{StaticResource CardTitle}">
                                 <Run Text="Team" />
                                 <Run Text="{Binding Employees.Count, Mode=OneWay}" Foreground="{StaticResource SubtleBrush}" FontWeight="Normal" />
@@ -969,7 +1034,16 @@
 
                 <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="Employee details" Style="{StaticResource CardTitle}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="30" Padding="10,0" VerticalAlignment="Top"
+                                    Command="{Binding NewFormCommand}" CommandParameter="employee" ToolTip="Clear the form to add a new one (Esc)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource PrimaryBrush}" />
+                                    <TextBlock Text="New" Margin="6,0,0,0" Foreground="{StaticResource PrimaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding EmployeeFormTitle}" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
                         <TextBlock Text="Click an employee to edit, or fill the form to add one." Style="{StaticResource CardSubtitle}" Margin="0,2,0,18" />
 
                         <Grid Margin="0,0,0,14">
@@ -1006,8 +1080,8 @@
                             </StackPanel>
                         </Button>
                         <UniformGrid Columns="2">
-                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="employee-update" Margin="0,0,5,0" />
-                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="employee-delete" Margin="5,0,0,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Update" Command="{Binding CrudCommand}" CommandParameter="employee-update" IsEnabled="{Binding IsEmployeeSelected}" Margin="0,0,5,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Delete" Command="{Binding CrudCommand}" CommandParameter="employee-delete" IsEnabled="{Binding IsEmployeeSelected}" Margin="5,0,0,0" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
@@ -1102,7 +1176,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top" Padding="24">
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top" Padding="24" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,20">
                             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="CreateUser_Click" VerticalAlignment="Top">

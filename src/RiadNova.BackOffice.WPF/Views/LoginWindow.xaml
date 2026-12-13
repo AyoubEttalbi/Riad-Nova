@@ -6,6 +6,7 @@
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         Style="{StaticResource WindowStyle}"
+        Icon="/Assets/app.ico"
         Background="{StaticResource SurfaceBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -27,10 +28,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal">
-                    <Border Width="38" Height="38" CornerRadius="19" Background="White">
-                        <TextBlock Text="RN" FontWeight="Bold" FontSize="13" Foreground="{StaticResource InkBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Image Source="/Assets/logo.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Riad Nova" Foreground="White" FontWeight="SemiBold" FontSize="15" />
                         <TextBlock Text="Hotel back-office" Foreground="#B9C3E6" FontSize="12" />

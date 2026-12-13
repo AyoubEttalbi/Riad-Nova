@@ -1,4 +1,4 @@
-namespace RiadNova.Infrastructure.Options;
+﻿namespace RiadNova.Infrastructure.Options;
 
 public class EmailSettings
 {
@@ -11,4 +11,6 @@ public class EmailSettings
     public string SenderEmail { get; set; } = "no-reply@riadnova.ma";
     public string? UserName { get; set; }
     public string? Password { get; set; }
+    public string? BrevoApiKey { get; set; }
+    public string BrevoApiUrl { get; set; } = "https://api.brevo.com/v3/smtp/email";
 }

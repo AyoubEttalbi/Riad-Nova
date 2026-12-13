@@ -1,3 +1,4 @@
+﻿using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -21,6 +22,8 @@ public class ApiClient
         var baseUrl = Environment.GetEnvironmentVariable("RIADNOVA_API_URL") ?? "http://localhost:5080";
         _httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
     }
+
+    public Uri BaseAddress => _httpClient.BaseAddress!;
 
     public string? FullName { get; private set; }
     public IReadOnlyList<string> Roles { get; private set; } = [];
@@ -80,6 +83,51 @@ public class ApiClient
     public async Task<T?> PutAsync<T>(string url, object body, CancellationToken ct = default)
     {
         using var response = await _httpClient.PutAsJsonAsync(url, body, ct);
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<T>(ct);
+    }
+
+    public async Task<IReadOnlyList<string>> UploadImagesAsync(string url, IEnumerable<string> filePaths, CancellationToken ct = default)
+    {
+        using var content = new MultipartFormDataContent();
+        var streams = new List<Stream>();
+        try
+        {
+            foreach (var path in filePaths)
+            {
+                var stream = File.OpenRead(path);
+                streams.Add(stream);
+                var part = new StreamContent(stream);
+                part.Headers.ContentType = new MediaTypeHeaderValue(Path.GetExtension(path).ToLowerInvariant() switch
+                {
+                    ".png" => "image/png",
+                    ".gif" => "image/gif",
+                    ".webp" => "image/webp",
+                    _ => "image/jpeg"
+                });
+                content.Add(part, "files", Path.GetFileName(path));
+            }
+
+            using var response = await _httpClient.PostAsync(url, content, ct);
+            await EnsureSuccessAsync(response);
+            var result = await response.Content.ReadFromJsonAsync<UploadResult>(ct);
+            return result?.Urls ?? [];
+        }
+        finally
+        {
+            foreach (var stream in streams)
+                stream.Dispose();
+        }
+    }
+
+    private record UploadResult(List<string> Urls);
+
+    public async Task<T?> PostFileAsync<T>(string url, string filePath, string fieldName = "file", CancellationToken ct = default)
+    {
+        using var content = new MultipartFormDataContent();
+        await using var stream = File.OpenRead(filePath);
+        content.Add(new StreamContent(stream), fieldName, Path.GetFileName(filePath));
+        using var response = await _httpClient.PostAsync(url, content, ct);
         await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Reflection;
 using ClosedXML.Excel;
 using RiadNova.Application.Interfaces;
@@ -52,6 +52,10 @@ public class ExcelService : IExcelService
         var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.CanWrite)
             .ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);
+        var hasDefaultConstructor = typeof(T).GetConstructor(Type.EmptyTypes) is not null;
+        var constructor = hasDefaultConstructor
+            ? null
+            : typeof(T).GetConstructors().OrderByDescending(ctor => ctor.GetParameters().Length).First();
 
         var headerRow = usedRange.FirstRow();
         var headers = headerRow.Cells().Select(cell => cell.GetString().Trim()).ToList();
@@ -59,19 +63,34 @@ public class ExcelService : IExcelService
 
         for (var rowNumber = 2; rowNumber <= usedRange.RowCount(); rowNumber++)
         {
-            var item = Activator.CreateInstance<T>();
             var row = sheet.Row(rowNumber);
-
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             for (var column = 0; column < headers.Count; column++)
             {
-                if (!properties.TryGetValue(headers[column], out var property))
-                    continue;
-
                 var text = row.Cell(column + 1).GetString();
-                if (string.IsNullOrWhiteSpace(text))
-                    continue;
+                if (!string.IsNullOrWhiteSpace(text) && !string.IsNullOrEmpty(headers[column]))
+                    values[headers[column]] = text;
+            }
 
-                property.SetValue(item, ConvertValue(text, property.PropertyType));
+            if (values.Count == 0)
+                continue;
+
+            if (constructor is not null)
+            {
+                var arguments = constructor.GetParameters()
+                    .Select(parameter => values.TryGetValue(parameter.Name!, out var text)
+                        ? ConvertValue(text, parameter.ParameterType)
+                        : DefaultValue(parameter))
+                    .ToArray();
+                results.Add((T)constructor.Invoke(arguments));
+                continue;
+            }
+
+            var item = Activator.CreateInstance<T>();
+            foreach (var (header, text) in values)
+            {
+                if (properties.TryGetValue(header, out var property))
+                    property.SetValue(item, ConvertValue(text, property.PropertyType));
             }
 
             results.Add(item);
@@ -109,6 +128,15 @@ public class ExcelService : IExcelService
                     cell.Value = value.ToString();
                 break;
         }
+    }
+
+    private static object? DefaultValue(ParameterInfo parameter)
+    {
+        if (parameter.HasDefaultValue)
+            return parameter.DefaultValue;
+        if (parameter.ParameterType == typeof(string))
+            return string.Empty;
+        return parameter.ParameterType.IsValueType ? Activator.CreateInstance(parameter.ParameterType) : null;
     }
 
     private static object ConvertValue(string text, Type type)

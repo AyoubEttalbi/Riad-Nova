@@ -83,6 +83,11 @@ public class MainViewModel : ObservableObject
         PreviousRoomPageCommand = new AsyncRelayCommand(
             () => GoToRoomPage(RoomPage - 1), () => RoomPage > 1, ReportError);
         CrudCommand = new ParameterRelayCommand(CrudAsync, onError: ReportError);
+        NewFormCommand = new ParameterRelayCommand(parameter =>
+        {
+            StartNewForm(parameter?.ToString());
+            return Task.CompletedTask;
+        }, onError: ReportError);
 
         CollectionViewSource.GetDefaultView(Reservations).Filter = item => item is ReservationDto r
             && Matches(ReservationSearch, r.Reference, r.CustomerName, r.Status.ToString());
@@ -317,7 +322,11 @@ public class MainViewModel : ObservableObject
         get => _selectedRoom;
         set
         {
-            if (SetProperty(ref _selectedRoom, value) && value is not null && !_suppressFormPopulation)
+            if (!SetProperty(ref _selectedRoom, value))
+                return;
+            OnPropertyChanged(nameof(RoomFormTitle));
+            OnPropertyChanged(nameof(IsRoomSelected));
+            if (value is not null && !_suppressFormPopulation)
             {
                 NewRoomNumber = value.Number;
                 NewRoomFloor = value.Floor;
@@ -332,13 +341,17 @@ public class MainViewModel : ObservableObject
         get => _selectedRoomType;
         set
         {
-            if (SetProperty(ref _selectedRoomType, value) && value is not null && !_suppressFormPopulation)
+            if (!SetProperty(ref _selectedRoomType, value))
+                return;
+            OnPropertyChanged(nameof(RoomTypeFormTitle));
+            OnPropertyChanged(nameof(IsRoomTypeSelected));
+            if (value is not null && !_suppressFormPopulation)
             {
                 NewRoomTypeName = value.Name;
                 NewRoomTypeDescription = value.Description;
                 NewRoomTypePrice = value.BasePrice;
                 NewRoomTypeCapacity = value.Capacity;
-                NewRoomTypeImageUrls = string.Join(",", value.Images);
+                NewRoomTypeImageUrls = string.Join(", ", value.Images);
             }
         }
     }
@@ -364,7 +377,73 @@ public class MainViewModel : ObservableObject
     public string NewRoomTypeDescription { get => _newRoomTypeDescription; set => SetProperty(ref _newRoomTypeDescription, value); }
     public decimal NewRoomTypePrice { get => _newRoomTypePrice; set => SetProperty(ref _newRoomTypePrice, value); }
     public int NewRoomTypeCapacity { get => _newRoomTypeCapacity; set => SetProperty(ref _newRoomTypeCapacity, value); }
-    public string NewRoomTypeImageUrls { get => _newRoomTypeImageUrls; set => SetProperty(ref _newRoomTypeImageUrls, value); }
+    public string NewRoomTypeImageUrls
+    {
+        get => _newRoomTypeImageUrls;
+        set
+        {
+            if (SetProperty(ref _newRoomTypeImageUrls, value))
+                OnPropertyChanged(nameof(RoomTypePhotoPreviews));
+        }
+    }
+
+    public IReadOnlyList<string> RoomTypePhotoPreviews => SplitImageEntries(NewRoomTypeImageUrls)
+        .Select(ToDisplayUrl)
+        .Where(url => url is not null)
+        .Cast<string>()
+        .ToList();
+
+    private static string[] SplitImageEntries(string value) => value
+        .Split([',', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private string? ToDisplayUrl(string entry)
+    {
+        if (Uri.TryCreate(entry, UriKind.Absolute, out var absolute))
+            return absolute.IsFile ? (File.Exists(absolute.LocalPath) ? absolute.AbsoluteUri : null) : absolute.AbsoluteUri;
+        if (entry.StartsWith('/'))
+            return new Uri(Api.BaseAddress, entry).AbsoluteUri;
+        return null;
+    }
+
+    private static bool IsLocalFile(string entry)
+        => Path.IsPathFullyQualified(entry) && File.Exists(entry);
+
+    public async Task UploadRoomTypePhotosAsync(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            StatusMessage = $"Uploading {paths.Count} photo(s)...";
+            var urls = await Api.UploadImagesAsync("api/room-types/images", paths);
+            var entries = SplitImageEntries(NewRoomTypeImageUrls).Concat(urls);
+            NewRoomTypeImageUrls = string.Join(", ", entries);
+            StatusMessage = $"{urls.Count} photo(s) uploaded. Click Add type or Update to save them.";
+        }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task UploadLocalPhotoPathsAsync()
+    {
+        var entries = SplitImageEntries(NewRoomTypeImageUrls);
+        var local = entries.Where(IsLocalFile).ToList();
+        if (local.Count == 0)
+            return;
+
+        StatusMessage = $"Uploading {local.Count} photo(s) from this PC...";
+        var urls = await Api.UploadImagesAsync("api/room-types/images", local);
+        var map = local.Zip(urls).ToDictionary(pair => pair.First, pair => pair.Second);
+        NewRoomTypeImageUrls = string.Join(", ", entries.Select(entry => map.TryGetValue(entry, out var url) ? url : entry));
+    }
 
     public string NewUserEmail { get => _newUserEmail; set => SetProperty(ref _newUserEmail, value); }
     public string NewUserPassword { get => _newUserPassword; set => SetProperty(ref _newUserPassword, value); }
@@ -393,7 +472,11 @@ public class MainViewModel : ObservableObject
         get => _selectedCustomer;
         set
         {
-            if (SetProperty(ref _selectedCustomer, value) && value is not null && !_suppressFormPopulation)
+            if (!SetProperty(ref _selectedCustomer, value))
+                return;
+            OnPropertyChanged(nameof(CustomerFormTitle));
+            OnPropertyChanged(nameof(IsCustomerSelected));
+            if (value is not null && !_suppressFormPopulation)
             {
                 NewCustomerFirstName = value.FirstName;
                 NewCustomerLastName = value.LastName;
@@ -408,7 +491,11 @@ public class MainViewModel : ObservableObject
         get => _selectedEmployee;
         set
         {
-            if (SetProperty(ref _selectedEmployee, value) && value is not null && !_suppressFormPopulation)
+            if (!SetProperty(ref _selectedEmployee, value))
+                return;
+            OnPropertyChanged(nameof(EmployeeFormTitle));
+            OnPropertyChanged(nameof(IsEmployeeSelected));
+            if (value is not null && !_suppressFormPopulation)
             {
                 NewEmployeeFirstName = value.FirstName;
                 NewEmployeeLastName = value.LastName;
@@ -456,6 +543,54 @@ public class MainViewModel : ObservableObject
     public AsyncRelayCommand NextRoomPageCommand { get; }
     public AsyncRelayCommand PreviousRoomPageCommand { get; }
     public ParameterRelayCommand CrudCommand { get; }
+    public ParameterRelayCommand NewFormCommand { get; }
+
+    public bool IsRoomSelected => SelectedRoom is not null;
+    public bool IsRoomTypeSelected => SelectedRoomType is not null;
+    public bool IsCustomerSelected => SelectedCustomer is not null;
+    public bool IsEmployeeSelected => SelectedEmployee is not null;
+
+    public string RoomFormTitle => SelectedRoom is null ? "New room" : $"Editing room {SelectedRoom.Number}";
+    public string RoomTypeFormTitle => SelectedRoomType is null ? "New room type" : $"Editing {SelectedRoomType.Name}";
+    public string CustomerFormTitle => SelectedCustomer is null ? "New customer" : $"Editing {SelectedCustomer.FirstName} {SelectedCustomer.LastName}";
+    public string EmployeeFormTitle => SelectedEmployee is null ? "New employee" : $"Editing {SelectedEmployee.FirstName} {SelectedEmployee.LastName}";
+
+    public bool IsReceptionist => !IsAdmin;
+
+    public void StartNewForm(string? form)
+    {
+        var all = string.IsNullOrEmpty(form) || form == "all";
+        if (all || form == "room")
+        {
+            SelectedRoom = null;
+            ClearRoomForm();
+        }
+        if (all || form == "roomtype")
+        {
+            SelectedRoomType = null;
+            ClearRoomTypeForm();
+        }
+        if (all || form == "customer")
+        {
+            SelectedCustomer = null;
+            ClearCustomerForm();
+        }
+        if ((all && IsAdmin) || form == "employee")
+        {
+            SelectedEmployee = null;
+            ClearEmployeeForm();
+        }
+        StatusMessage = "Form cleared - ready for a new entry.";
+    }
+
+    private void ClearRoomForm()
+    {
+        NewRoomNumber = string.Empty;
+        NewRoomFloor = 0;
+        NewRoomStatus = RoomStatus.Available;
+        if (RoomTypes.Count > 0)
+            NewRoomTypeId = RoomTypes[0].Id;
+    }
 
     private void ReportError(Exception ex) => StatusMessage = $"Error: {ex.Message}";
 
@@ -552,12 +687,12 @@ public class MainViewModel : ObservableObject
                 if (employees is not null)
                     foreach (var employee in employees.Items)
                         Employees.Add(employee);
-
-                var alerts = await Api.GetAsync<List<AlertDto>>("api/alerts");
-                if (alerts is not null)
-                    foreach (var alert in alerts)
-                        Alerts.Add(alert);
             }
+
+            var alerts = await Api.GetAsync<List<AlertDto>>("api/alerts");
+            if (alerts is not null)
+                foreach (var alert in alerts)
+                    Alerts.Add(alert);
 
             UpdateBento();
 
@@ -660,15 +795,18 @@ public class MainViewModel : ObservableObject
                     await Api.DeleteAsync($"api/rooms/{SelectedRoom.Id}");
                     StatusMessage = "Room deleted.";
                     SelectedRoom = null;
+                    ClearRoomForm();
                     break;
 
                 case "roomtype-create":
+                    await UploadLocalPhotoPathsAsync();
                     await Api.PostAsync<RoomTypeDto>("api/room-types", NewRoomTypeBody());
                     StatusMessage = "Room type created.";
                     ClearRoomTypeForm();
                     break;
 
                 case "roomtype-update" when SelectedRoomType is not null:
+                    await UploadLocalPhotoPathsAsync();
                     await Api.PutAsync<RoomTypeDto>($"api/room-types/{SelectedRoomType.Id}", NewRoomTypeBody());
                     StatusMessage = "Room type updated.";
                     break;
@@ -740,8 +878,7 @@ public class MainViewModel : ObservableObject
 
     private object NewRoomTypeBody()
     {
-        var images = NewRoomTypeImageUrls
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var images = SplitImageEntries(NewRoomTypeImageUrls)
             .Select((url, index) => new { Url = url, IsCover = index == 0, SortOrder = index })
             .ToList();
 
@@ -770,6 +907,7 @@ public class MainViewModel : ObservableObject
         NewEmployeeLastName = string.Empty;
         NewEmployeeEmail = string.Empty;
         NewEmployeePosition = string.Empty;
+        NewEmployeeHireDate = DateTime.Today;
         NewEmployeeIsActive = true;
     }
 
@@ -865,17 +1003,26 @@ public class MainViewModel : ObservableObject
         }
     }
 
-    private async Task ExportReservationsAsync()
+    private Task ExportReservationsAsync() => ExportToDownloadsAsync("reservations", "excel");
+
+    private Task ExportCustomersAsync() => ExportToDownloadsAsync("customers", "excel");
+
+    private async Task ExportToDownloadsAsync(string kind, string format)
+    {
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        Directory.CreateDirectory(downloads);
+        var extension = format == "csv" ? "csv" : "xlsx";
+        await ExportAsync(kind, format, Path.Combine(downloads, $"{kind}-export-{DateTime.Now:yyyyMMdd-HHmmss}.{extension}"));
+    }
+
+    public async Task ExportAsync(string kind, string format, string filePath)
     {
         try
         {
             IsBusy = true;
-            var bytes = await Api.GetBytesAsync("api/exports/reservations?format=excel");
-            var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-            if (!Directory.Exists(downloads)) Directory.CreateDirectory(downloads);
-            var filename = Path.Combine(downloads, $"reservations-export-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
-            await File.WriteAllBytesAsync(filename, bytes);
-            StatusMessage = $"Export saved to: {filename}";
+            var bytes = await Api.GetBytesAsync($"api/exports/{kind}?format={format}");
+            await File.WriteAllBytesAsync(filePath, bytes);
+            StatusMessage = $"Export saved to: {filePath}";
         }
         catch (Exception ex)
         {
@@ -887,25 +1034,33 @@ public class MainViewModel : ObservableObject
         }
     }
 
-    private async Task ExportCustomersAsync()
+    public async Task<string> ImportCustomersAsync(string filePath)
     {
         try
         {
             IsBusy = true;
-            var bytes = await Api.GetBytesAsync("api/exports/customers?format=excel");
-            var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-            if (!Directory.Exists(downloads)) Directory.CreateDirectory(downloads);
-            var filename = Path.Combine(downloads, $"customers-export-{DateTime.UtcNow:yyyyMMdd-HHmmss}.xlsx");
-            await File.WriteAllBytesAsync(filename, bytes);
-            StatusMessage = $"Export saved to: {filename}";
+            StatusMessage = $"Importing {Path.GetFileName(filePath)}...";
+            var result = await Api.PostFileAsync<ImportResult>("api/exports/customers/import", filePath);
+            if (result is null)
+                return "The server did not return a result.";
+
+            await InitializeAsync();
+            var message = $"Imported {result.Imported} of {result.Total} customer(s).";
+            if (result.Failed > 0)
+                message += $" {result.Failed} row(s) were skipped (duplicate email or missing name/email).";
+            StatusMessage = message;
+            return message;
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Export failed: {ex.Message}";
+            StatusMessage = $"Import failed: {ex.Message}";
+            return StatusMessage;
         }
         finally
         {
             IsBusy = false;
         }
     }
+
+    private record ImportResult(int Imported, int Failed, int Total);
 }

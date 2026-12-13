@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using RiadNova.Application.DTOs;
 
 namespace RiadNova.Web.Models;
@@ -18,4 +18,8 @@ public class BookingViewModel
     public bool Searched { get; set; }
 
     public IReadOnlyList<RoomDto> AvailableRooms { get; set; } = [];
+
+    public IReadOnlyDictionary<Guid, RoomTypeDto> RoomTypes { get; set; } = new Dictionary<Guid, RoomTypeDto>();
+
+    public int Nights => Math.Max(0, CheckOut.DayNumber - CheckIn.DayNumber);
 }

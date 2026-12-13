@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RiadNova.Application.Common;
 using RiadNova.Application.Common.Exceptions;
 using RiadNova.Application.DTOs;
@@ -19,12 +19,12 @@ public class CustomerService(IAppDbContext db) : ICustomerService
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var search = filter.Search.Trim();
+            var search = filter.Search.Trim().ToLower();
             query = query.Where(customer =>
-                customer.FirstName.Contains(search) ||
-                customer.LastName.Contains(search) ||
-                customer.Email.Contains(search) ||
-                customer.Phone.Contains(search));
+                customer.FirstName.ToLower().Contains(search) ||
+                customer.LastName.ToLower().Contains(search) ||
+                customer.Email.ToLower().Contains(search) ||
+                customer.Phone.ToLower().Contains(search));
         }
 
         var total = await query.CountAsync(ct);

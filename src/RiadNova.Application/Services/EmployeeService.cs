@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RiadNova.Application.Common;
 using RiadNova.Application.Common.Exceptions;
 using RiadNova.Application.DTOs;
@@ -19,12 +19,12 @@ public class EmployeeService(IAppDbContext db) : IEmployeeService
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var search = filter.Search.Trim();
+            var search = filter.Search.Trim().ToLower();
             query = query.Where(employee =>
-                employee.FirstName.Contains(search) ||
-                employee.LastName.Contains(search) ||
-                employee.Email.Contains(search) ||
-                employee.Position.Contains(search));
+                employee.FirstName.ToLower().Contains(search) ||
+                employee.LastName.ToLower().Contains(search) ||
+                employee.Email.ToLower().Contains(search) ||
+                employee.Position.ToLower().Contains(search));
         }
 
         var total = await query.CountAsync(ct);

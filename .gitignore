@@ -20,3 +20,6 @@ tmp/
 
 
 .~lock.*#
+
+# Images uploaded from the back-office
+src/RiadNova.Web/wwwroot/uploads/

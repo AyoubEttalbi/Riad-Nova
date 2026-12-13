@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RiadNova.Application.DTOs;
 using RiadNova.Application.Interfaces;
@@ -12,7 +12,8 @@ public class ExportsApiController(
     IReservationService reservationService,
     ICustomerService customerService,
     IExcelService excelService,
-    ICsvService csvService) : ControllerBase
+    ICsvService csvService,
+    ILogger<ExportsApiController> logger) : ControllerBase
 {
     private const string ExcelContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -31,15 +32,30 @@ public class ExportsApiController(
     }
 
     [HttpPost("customers/import")]
-    public async Task<IActionResult> ImportCustomers([FromQuery] string format = "csv", IFormFile? file = null)
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ImportCustomers([FromQuery] string? format = null, IFormFile? file = null)
     {
         if (file is null || file.Length == 0)
             return BadRequest(new { message = "The uploaded file is empty." });
 
-        await using var stream = file.OpenReadStream();
-        var rows = format.Equals("csv", StringComparison.OrdinalIgnoreCase)
-            ? csvService.Import<SaveCustomerRequest>(stream)
-            : excelService.Import<SaveCustomerRequest>(stream);
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var useCsv = format is not null
+            ? format.Equals("csv", StringComparison.OrdinalIgnoreCase)
+            : extension == ".csv";
+
+        IReadOnlyList<SaveCustomerRequest> rows;
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            rows = useCsv
+                ? csvService.Import<SaveCustomerRequest>(stream)
+                : excelService.Import<SaveCustomerRequest>(stream);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Customer import failed to read {FileName}", file.FileName);
+            return BadRequest(new { message = "The file could not be read. Use an Excel (.xlsx) or CSV file with FirstName, LastName, Email and Phone columns." });
+        }
 
         var created = 0;
         var failed = 0;

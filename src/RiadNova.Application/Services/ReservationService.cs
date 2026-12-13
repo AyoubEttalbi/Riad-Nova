@@ -1,4 +1,4 @@
-using System.Text.Encodings.Web;
+﻿using System.Text.Encodings.Web;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using RiadNova.Application.Common;
@@ -25,12 +25,12 @@ public class ReservationService(IAppDbContext db, IEmailQueue emailQueue, ILogge
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var search = filter.Search.Trim();
+            var search = filter.Search.Trim().ToLower();
             query = query.Where(reservation =>
-                reservation.Reference.Contains(search) ||
-                reservation.Customer.FirstName.Contains(search) ||
-                reservation.Customer.LastName.Contains(search) ||
-                reservation.Customer.Email.Contains(search));
+                reservation.Reference.ToLower().Contains(search) ||
+                reservation.Customer.FirstName.ToLower().Contains(search) ||
+                reservation.Customer.LastName.ToLower().Contains(search) ||
+                reservation.Customer.Email.ToLower().Contains(search));
         }
 
         if (filter.Status is not null)
