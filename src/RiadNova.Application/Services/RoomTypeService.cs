@@ -65,7 +65,7 @@ public class RoomTypeService(IAppDbContext db) : IRoomTypeService
         type.IsActive = request.IsActive;
 
         db.RoomImages.RemoveRange(type.Images);
-        type.Images = request.Images
+        var images = request.Images
             .Select(image => new RoomImage
             {
                 RoomTypeId = type.Id,
@@ -74,6 +74,8 @@ public class RoomTypeService(IAppDbContext db) : IRoomTypeService
                 SortOrder = image.SortOrder
             })
             .ToList();
+        db.RoomImages.AddRange(images);
+        type.Images = images;
 
         await db.SaveChangesAsync(ct);
         return type.ToDto();

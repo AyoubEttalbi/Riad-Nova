@@ -12,6 +12,7 @@ public class PdfService(IQrCodeService qrCodeService) : IPdfService
     {
         var qrContent = $"RIADNOVA|{reservation.Reference}|{reservation.CheckIn:yyyy-MM-dd}|{reservation.CheckOut:yyyy-MM-dd}|{reservation.TotalPrice:0.00}";
         var qrImage = qrCodeService.GeneratePng(qrContent);
+        var logo = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Assets", "pdf-logo.png"));
 
         var document = Document.Create(container =>
         {
@@ -23,8 +24,15 @@ public class PdfService(IQrCodeService qrCodeService) : IPdfService
 
                 page.Header().Column(column =>
                 {
-                    column.Item().Text("RIAD NOVA").FontSize(26).Bold().FontColor(Colors.Orange.Darken2);
-                    column.Item().Text("Reservation Voucher").FontSize(14).SemiBold();
+                    column.Item().Row(row =>
+                    {
+                        row.ConstantItem(46).Height(46).Image(logo);
+                        row.RelativeItem().PaddingLeft(10).Column(info =>
+                        {
+                            info.Item().Text("RIAD NOVA").FontSize(22).Bold().FontColor(Colors.Orange.Darken2);
+                            info.Item().Text("Reservation Voucher").FontSize(12).SemiBold();
+                        });
+                    });
                     column.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Orange.Darken2);
                 });
 

@@ -838,16 +838,29 @@
                             </StackPanel>
                         </Grid>
 
-                        <DockPanel Margin="0,0,0,6">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Click="ChoosePhotos_Click"
-                                    ToolTip="Pick photos from this PC; they are uploaded to the server">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE898;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextBrush}" />
-                                    <TextBlock Text="Choose photos..." Margin="6,0,0,0" />
-                                </StackPanel>
-                            </Button>
-                            <TextBlock Text="Photos" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0" />
-                        </DockPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Photos" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Click="AddPhotos_Click"
+                                        ToolTip="Append more photos to the existing list" Margin="0,0,6,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                        <TextBlock Text="Add photos..." Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Click="ChoosePhotos_Click"
+                                        ToolTip="Replace the photo list with the files you pick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE898;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                        <TextBlock Text="Choose photos..." Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding RoomTypePhotoPreviews}" Margin="0,0,0,8">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -856,9 +869,48 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Width="66" Height="50" CornerRadius="8" Margin="0,0,6,6" ClipToBounds="True" Background="{StaticResource SoftBrush}">
-                                        <Image Source="{Binding}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
-                                    </Border>
+                                    <Grid Width="66" Height="50" Margin="0,0,6,6">
+                                        <Border CornerRadius="8" ClipToBounds="True" Background="{StaticResource SoftBrush}">
+                                            <Image Source="{Binding Url}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                        </Border>
+                                        <TextBlock Text="COVER" FontSize="9" FontWeight="SemiBold" Padding="3,1"
+                                                   Foreground="{StaticResource SurfaceBrush}" Background="{StaticResource TileInkBrush}" Opacity="0.85"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Top">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCover}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <Button Content="Make cover" FontSize="10" Padding="3,0" Height="18"
+                                                VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                                                ToolTip="Make this the cover photo"
+                                                AutomationProperties.Name="{Binding CoverCommandName}"
+                                                Command="{Binding DataContext.MakeCoverCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding Index}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                                    <Setter Property="Opacity" Value="0" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCover}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True">
+                                                            <Setter Property="Opacity" Value="1" />
+                                                        </DataTrigger>
+                                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                            <Setter Property="Opacity" Value="1" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

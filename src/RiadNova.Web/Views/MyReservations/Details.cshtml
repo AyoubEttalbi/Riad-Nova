@@ -25,7 +25,13 @@
         <div class="row">
             <div class="col-lg-8">
                 <div class="room-details-item">
-                    <img src="~/img/room/room-details.jpg" alt="Reservation @Model.Reference" class="img-fluid">
+                    @{
+                        var image = Model.Rooms.FirstOrDefault()?.ImageUrl;
+                    }
+                    @if (!string.IsNullOrWhiteSpace(image))
+                    {
+                        <img src="@image" alt="Room for reservation @Model.Reference" class="img-fluid" loading="lazy">
+                    }
                     <div class="rd-text">
                         <div class="rd-title">
                             <h3>Reservation @Model.Reference</h3>

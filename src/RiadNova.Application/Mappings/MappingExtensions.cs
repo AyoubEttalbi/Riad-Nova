@@ -64,7 +64,11 @@ public static class MappingExtensions
         reservation.Notes,
         reservation.CreatedAt,
         reservation.Rooms
-            .Select(room => new ReservationRoomDto(room.RoomId, room.Room?.Number ?? string.Empty, room.PricePerNight))
+            .Select(room => new ReservationRoomDto(
+                room.RoomId,
+                room.Room?.Number ?? string.Empty,
+                room.PricePerNight,
+                room.Room?.RoomType?.Images.OrderBy(image => image.SortOrder).FirstOrDefault()?.Url))
             .ToList(),
         reservation.Payment?.ToDto());
 }

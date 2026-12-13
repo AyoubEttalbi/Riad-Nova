@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "Book a room";
     var roomTypeId = Context.Request.Query["roomTypeId"].ToString();
-    var fallback = "/img/room/room-1.jpg";
     var groups = Model.AvailableRooms
         .GroupBy(room => room.RoomTypeId)
         .OrderBy(group => group.First().BasePrice)
@@ -79,9 +78,12 @@
                     {
                         var first = group.First();
                         Model.RoomTypes.TryGetValue(group.Key, out var type);
-                        var image = type?.Images.FirstOrDefault() ?? fallback;
+                        var image = type?.Images.FirstOrDefault();
                         <div class="bk-type">
-                            <img src="@image" alt="@first.RoomTypeName" class="bk-type-img">
+                            @if (!string.IsNullOrWhiteSpace(image))
+                            {
+                                <img src="@image" alt="@first.RoomTypeName" class="bk-type-img" loading="lazy">
+                            }
                             <div class="bk-type-body">
                                 <div class="bk-type-head">
                                     <div>

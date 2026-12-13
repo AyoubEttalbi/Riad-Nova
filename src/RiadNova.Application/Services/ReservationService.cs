@@ -306,6 +306,8 @@ public class ReservationService(IAppDbContext db, IEmailQueue emailQueue, ILogge
         .Include(reservation => reservation.Customer)
         .Include(reservation => reservation.Rooms)
             .ThenInclude(link => link.Room)
+                .ThenInclude(room => room.RoomType)
+                    .ThenInclude(type => type.Images)
         .Include(reservation => reservation.Payment);
 
     private async Task<string> GenerateReferenceAsync(CancellationToken ct)

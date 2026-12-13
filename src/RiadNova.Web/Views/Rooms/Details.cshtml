@@ -1,7 +1,7 @@
 @model RoomTypeDto
 @{
     ViewData["Title"] = Model.Name;
-    var cover = Model.Images.FirstOrDefault() ?? "/img/room/room-details.jpg";
+    var cover = Model.Images.FirstOrDefault();
     var today = DateOnly.FromDateTime(DateTime.UtcNow);
 }
 
@@ -26,7 +26,10 @@
         <div class="row">
             <div class="col-lg-8">
                 <div class="room-details-item">
-                    <img src="@cover" alt="@Model.Name" class="img-fluid">
+                    @if (!string.IsNullOrWhiteSpace(cover))
+                    {
+                        <img src="@cover" alt="@Model.Name" class="img-fluid">
+                    }
                     <div class="rd-text">
                         <div class="rd-title">
                             <h3>@Model.Name</h3>

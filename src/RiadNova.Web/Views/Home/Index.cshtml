@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "Home";
     var today = DateOnly.FromDateTime(DateTime.UtcNow);
-    var coverImages = new[] { "/img/room/room-b1.jpg", "/img/room/room-b2.jpg", "/img/room/room-b3.jpg", "/img/room/room-b4.jpg" };
 }
 
 <section class="hero-section">
@@ -158,9 +157,9 @@
                 @for (var index = 0; index < Model.Count; index++)
                 {
                     var type = Model[index];
-                    var image = type.Images.FirstOrDefault() ?? coverImages[index % coverImages.Length];
+                    var image = type.Images.FirstOrDefault();
                     <div class="col-lg-3 col-md-6">
-                        <div class="hp-room-item set-bg" data-setbg="@image">
+                        <div class="hp-room-item @(string.IsNullOrWhiteSpace(image) ? "no-image" : "set-bg")" data-setbg="@image">
                             <div class="hr-text">
                                 <h3>@type.Name</h3>
                                 <h2>@type.BasePrice.ToString("0") MAD<span>/Pernight</span></h2>

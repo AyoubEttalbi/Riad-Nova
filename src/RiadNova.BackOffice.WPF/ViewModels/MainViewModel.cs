@@ -9,6 +9,11 @@ using RiadNova.Domain.Enums;
 
 namespace RiadNova.BackOffice.WPF.ViewModels;
 
+public record RoomTypePhotoPreview(string Url, bool IsCover, int Index)
+{
+    public string CoverCommandName => IsCover ? "Cover photo" : $"Make photo {Index + 1} the cover";
+}
+
 public class MainViewModel : ObservableObject
 {
     private DashboardStatsDto? _stats;
@@ -86,6 +91,11 @@ public class MainViewModel : ObservableObject
         NewFormCommand = new ParameterRelayCommand(parameter =>
         {
             StartNewForm(parameter?.ToString());
+            return Task.CompletedTask;
+        }, onError: ReportError);
+        MakeCoverCommand = new ParameterRelayCommand(parameter =>
+        {
+            MakeCover(parameter);
             return Task.CompletedTask;
         }, onError: ReportError);
 
@@ -387,10 +397,11 @@ public class MainViewModel : ObservableObject
         }
     }
 
-    public IReadOnlyList<string> RoomTypePhotoPreviews => SplitImageEntries(NewRoomTypeImageUrls)
-        .Select(ToDisplayUrl)
-        .Where(url => url is not null)
-        .Cast<string>()
+    public IReadOnlyList<RoomTypePhotoPreview> RoomTypePhotoPreviews => SplitImageEntries(NewRoomTypeImageUrls)
+        .Select((entry, index) => new { Entry = entry, Index = index })
+        .Select(item => new { item.Index, Url = ToDisplayUrl(item.Entry) })
+        .Where(item => item.Url is not null)
+        .Select(item => new RoomTypePhotoPreview(item.Url!, item.Index == 0, item.Index))
         .ToList();
 
     private static string[] SplitImageEntries(string value) => value
@@ -408,7 +419,11 @@ public class MainViewModel : ObservableObject
     private static bool IsLocalFile(string entry)
         => Path.IsPathFullyQualified(entry) && File.Exists(entry);
 
-    public async Task UploadRoomTypePhotosAsync(IReadOnlyList<string> paths)
+    public Task UploadRoomTypePhotosAsync(IReadOnlyList<string> paths) => UploadPhotosAsync(paths, append: false);
+
+    public Task AppendRoomTypePhotosAsync(IReadOnlyList<string> paths) => UploadPhotosAsync(paths, append: true);
+
+    private async Task UploadPhotosAsync(IReadOnlyList<string> paths, bool append)
     {
         if (paths.Count == 0)
             return;
@@ -418,9 +433,16 @@ public class MainViewModel : ObservableObject
         {
             StatusMessage = $"Uploading {paths.Count} photo(s)...";
             var urls = await Api.UploadImagesAsync("api/room-types/images", paths);
-            var entries = SplitImageEntries(NewRoomTypeImageUrls).Concat(urls);
+            if (urls.Count == 0)
+            {
+                StatusMessage = "Upload returned no URLs; photos unchanged.";
+                return;
+            }
+            var entries = append || SelectedRoomType is null
+                ? SplitImageEntries(NewRoomTypeImageUrls).Concat(urls)
+                : urls;
             NewRoomTypeImageUrls = string.Join(", ", entries);
-            StatusMessage = $"{urls.Count} photo(s) uploaded. Click Add type or Update to save them.";
+            StatusMessage = $"{urls.Count} photo(s) {(append ? "added" : "uploaded")}. Click {(SelectedRoomType is null ? "Add type" : "Update")} to save them.";
         }
         catch (Exception ex)
         {
@@ -443,6 +465,20 @@ public class MainViewModel : ObservableObject
         var urls = await Api.UploadImagesAsync("api/room-types/images", local);
         var map = local.Zip(urls).ToDictionary(pair => pair.First, pair => pair.Second);
         NewRoomTypeImageUrls = string.Join(", ", entries.Select(entry => map.TryGetValue(entry, out var url) ? url : entry));
+    }
+
+    private void MakeCover(object? parameter)
+    {
+        if (parameter is not int index || index <= 0)
+            return;
+        var entries = SplitImageEntries(NewRoomTypeImageUrls);
+        if (index >= entries.Length)
+            return;
+
+        var selected = entries[index];
+        var reordered = new[] { selected }.Concat(entries.Where((_, position) => position != index));
+        NewRoomTypeImageUrls = string.Join(", ", reordered);
+        StatusMessage = "Cover photo changed. Click Update to save.";
     }
 
     public string NewUserEmail { get => _newUserEmail; set => SetProperty(ref _newUserEmail, value); }
@@ -544,6 +580,7 @@ public class MainViewModel : ObservableObject
     public AsyncRelayCommand PreviousRoomPageCommand { get; }
     public ParameterRelayCommand CrudCommand { get; }
     public ParameterRelayCommand NewFormCommand { get; }
+    public ParameterRelayCommand MakeCoverCommand { get; }
 
     public bool IsRoomSelected => SelectedRoom is not null;
     public bool IsRoomTypeSelected => SelectedRoomType is not null;

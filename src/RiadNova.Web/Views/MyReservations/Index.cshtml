@@ -36,18 +36,13 @@
         <div class="row">
             @foreach (var reservation in Model)
             {
-                var roomNumber = reservation.Rooms.FirstOrDefault()?.RoomNumber;
-                var floor = roomNumber is { Length: > 0 } && char.IsDigit(roomNumber[0]) ? roomNumber[0] - '0' : 0;
-                var roomImage = floor switch
-                {
-                    2 => "/img/room/room-2.jpg",
-                    3 => "/img/room/room-3.jpg",
-                    4 => "/img/room/room-4.jpg",
-                    _ => "/img/room/room-1.jpg"
-                };
+                var image = reservation.Rooms.FirstOrDefault()?.ImageUrl;
                 <div class="col-lg-6 mb-5">
                     <div class="room-item">
-                        <img src="@roomImage" alt="Reservation @reservation.Reference">
+                        @if (!string.IsNullOrWhiteSpace(image))
+                        {
+                            <img src="@image" alt="Room for reservation @reservation.Reference" loading="lazy">
+                        }
                         <div class="ri-text">
                             <h4>@reservation.Reference</h4>
                             <h3>@reservation.TotalPrice.ToString("0") MAD<span>/Total</span></h3>

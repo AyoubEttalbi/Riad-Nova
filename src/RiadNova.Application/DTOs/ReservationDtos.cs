@@ -2,7 +2,7 @@ using RiadNova.Domain.Enums;
 
 namespace RiadNova.Application.DTOs;
 
-public record ReservationRoomDto(Guid RoomId, string RoomNumber, decimal PricePerNight);
+public record ReservationRoomDto(Guid RoomId, string RoomNumber, decimal PricePerNight, string? ImageUrl = null);
 
 public record ReservationDto(
     Guid Id,

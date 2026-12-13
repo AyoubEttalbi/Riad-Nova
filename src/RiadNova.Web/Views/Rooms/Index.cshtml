@@ -1,7 +1,6 @@
 ﻿@model IReadOnlyList<RoomTypeDto>
 @{
     ViewData["Title"] = "Rooms";
-    var fallback = "/img/room/room-1.jpg";
 }
 
 <div class="breadcrumb-section">
@@ -47,10 +46,13 @@
         <div class="row">
             @foreach (var type in Model)
             {
-                var image = type.Images.FirstOrDefault() ?? fallback;
+                var image = type.Images.FirstOrDefault();
                 <div class="col-lg-4 col-md-6">
                     <div class="room-item">
-                        <img src="@image" alt="@type.Name">
+                        @if (!string.IsNullOrWhiteSpace(image))
+                        {
+                            <img src="@image" alt="@type.Name" loading="lazy">
+                        }
                         <div class="ri-text">
                             <h4>@type.Name</h4>
                             <h3>@type.BasePrice.ToString("0") MAD<span>/Pernight</span></h3>

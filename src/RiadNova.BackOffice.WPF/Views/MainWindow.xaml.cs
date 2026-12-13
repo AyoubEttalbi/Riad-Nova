@@ -53,6 +53,18 @@ public partial class MainWindow : Window
             await _viewModel.UploadRoomTypePhotosAsync(dialog.FileNames);
     }
 
+    private async void AddPhotos_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Add room photos",
+            Filter = "Images (*.jpg;*.jpeg;*.png;*.webp;*.gif)|*.jpg;*.jpeg;*.png;*.webp;*.gif",
+            Multiselect = true
+        };
+        if (dialog.ShowDialog(this) == true)
+            await _viewModel.AppendRoomTypePhotosAsync(dialog.FileNames);
+    }
+
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
         var kind = (sender as FrameworkElement)?.Tag as string ?? "reservations";
